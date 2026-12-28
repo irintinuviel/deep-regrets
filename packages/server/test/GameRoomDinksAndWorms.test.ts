@@ -111,6 +111,8 @@ test('Can of Worms: PEEK zwraca prywatnie kartę i odwraca Can of Worms na dziś
     alice.onMessage('CAN_OF_WORMS_PEEK_RESULT', (msg: any) => (peekResult = msg));
     alice.send('PEEK_CAN_OF_WORMS', { shoalIndex: 0 });
     await room.waitForNextPatch();
+    // Wiadomość prywatna i patch stanu to osobne ramki: patch bywa pierwszy.
+    for (let i = 0; i < 50 && !peekResult; i++) await sleep(20);
 
     assert.ok(peekResult, 'powinna przyjść prywatna informacja o podejrzanej rybie');
     assert.equal(peekResult.shoalIndex, 0);
@@ -216,75 +218,32 @@ test('Can of Worms: PEEK poza morzem (Port) rzuca ERROR', async () => {
 /** Łowi (jedną kością na próbę, żeby nie wyczerpać puli za jednym razem) aż
  *  dostanie DINKA (koncesja za nieudany połów) — potrzebne, bo Dinki trafiają
  *  do ręki losowo, nie da się ich "zamówić". Zwraca kartę Dinka. */
-/** Łowi CIĄGLE (w JEDNEJ sesji gry — max 6 dni, ~17 prób łącznie, bo tyle
- *  realnie daje limit dni) i sprawdza KAŻDEGO wylosowanego Dinka względem
- *  `predicate`, zwracając pierwszego pasującego. W przeciwieństwie do
- *  wcześniejszej wersji NIE restartuje szukania od zera przy niepasującym
- *  Dinku — to zużywałoby dni gry wielokrotnie i kończyło się `weekComplete`
- *  zanim znajdzie właściwy kształt. Zwraca null, jeśli gra się skończy
- *  (6 dni) bez trafienia pasującego Dinka — wywołujący test wtedy powinien
- *  się pominąć (`console.log` + `return`), nie failować (to zależy od losowości). */
-async function fishUntilDinkMatching(
-  room: any,
-  client: any,
-  predicate: (dink: any) => boolean,
-  maxAttempts = 17,
-): Promise<any | null> {
-  let lastDink: any = null;
-  let lastReveal: any = null;
-  const handler = (msg: any) => { if (msg.outcome === 'dink') lastDink = msg.dink; };
-  client.onMessage('FISH_RESULT', handler);
-  client.onMessage('REVEAL_FISH_RESULT', (msg: any) => (lastReveal = msg));
-
-  for (let i = 0; i < maxAttempts; i++) {
-    if (room.state.phase === 'weekComplete') return null;
-    if (room.state.phase === 'declaration') {
-      // Nowa reguła: gracz NA MORZU bez kości jest AUTO-PASOWANY (patrz
-      // README) — to może kaskadowo przenieść grę do 'declaration' (nowy
-      // dzień) nawet gdy `devVisibleFreshDice` już pokazuje NOWE, niepuste
-      // kości z Refresh fazy tego nowego dnia — sam dice.length===0 check
-      // niżej by tego NIE złapał.
-      await declareIntentSafely(room, client, 'sea');
-      await waitUntil(room, () => room.state.phase === 'action.turns' || room.state.phase === 'weekComplete');
-      if (room.state.phase === 'weekComplete') return null;
-    }
-    if (!room.state.phase.startsWith('action')) {
-      await room.waitForNextPatch();
-      continue;
-    }
-    const dice = Array.from(room.state.players.get(client.sessionId)!.devVisibleFreshDice);
-    if (dice.length === 0) {
-      await withRefreshResolved(room, [client], () => client.send('PASS_TURN', {}));
-      if (room.state.phase === 'weekComplete') return null;
-      await waitUntil(room, () => room.state.phase === 'declaration');
-      await declareIntentSafely(room, client, 'sea');
-      await waitUntil(room, () => room.state.phase === 'action.turns');
-      continue;
-    }
-    lastDink = null;
-    lastReveal = null;
-    let lastFishResult: any = null;
-    client.onMessage('FISH_RESULT', (msg: any) => {
-      lastFishResult = msg;
-      if (msg.outcome === 'dink') lastDink = msg.dink;
-    });
-    const minIdx = dice.indexOf(Math.min(...(dice as number[])));
-    client.send('REVEAL_FISH', { shoalIndex: i % 3 });
-    await room.waitForNextPatch();
-    if (lastReveal && lastReveal.outcome !== 'revealed' && lastReveal.outcome !== 'already_revealed') {
-      continue; // REVEAL sam w sobie rozstrzygnął los ryby — nie da to nigdy dinka
-    }
-    client.send('FISH_ACTION', { shoalIndex: i % 3, diceIndices: [minIdx] });
-    await room.waitForNextPatch();
-    if (lastFishResult && lastFishResult.outcome === 'pending_peek_choice') {
-      // Eyefish (PEEK_FISH) złowione zamiast dinka — trzeba jawnie
-      // rozstrzygnąć, inaczej blokowałaby WSZYSTKIE kolejne REVEAL_FISH.
-      client.send('RESOLVE_PEEK_CHOICE', { shoalIndex: i % 3 });
-      await room.waitForNextPatch();
-    }
-    if (lastDink && predicate(lastDink)) return lastDink;
+/**
+ * Alicja dostaje Dinka spełniającego `predicate` w zwykły sposób: odkrywa rybę
+ * i rezygnuje z niej. Ryby są zwykłe, a pasujący Dink leży na wierzchu talii,
+ * więc wynik nie zależy od losowania.
+ */
+async function fishUntilDinkMatching(room: any, client: any, predicate: (dink: any) => boolean): Promise<any> {
+  for (const s of room.shoalStates) {
+    s.hidden = s.hidden.map((x: any) => ({ ...x, abilities: {}, specialCondition: undefined, difficulty: 3 }));
   }
-  return null;
+  const engine = room.internal.get(client.sessionId).engine;
+  engine.freshDice = [1, 1, 3].map((value) => ({ value, maxValue: 3, kind: 'player' }));
+  const pile = room.dinkPile.drawPile;
+  const at = pile.findIndex(predicate);
+  assert.notEqual(at, -1, 'w talii powinien być pasujący Dink');
+  pile.push(...pile.splice(at, 1)); // dobiera się z końca
+  const shoalIndex = room.shoalStates.findIndex((s: any) => !s.revealed);
+
+  let result: any = null;
+  client.onMessage('FISH_RESULT', (msg: any) => (result = msg));
+  client.send('REVEAL_FISH', { shoalIndex });
+  await room.waitForNextPatch();
+  client.send('FISH_ACTION', { shoalIndex, diceIndices: [0], decline: true });
+  for (let i = 0; i < 50 && !result; i++) await sleep(20);
+  assert.equal(result?.outcome, 'dink');
+  assert.ok(predicate(result.dinks[0]));
+  return result.dinks[0];
 }
 
 test('Dinki: USE_DINK samodzielny (DISCARD_REGRET/DRAW_REGRET/brak efektu) — dobiera dinka i go zużywa', async () => {

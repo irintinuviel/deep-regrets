@@ -1,3 +1,5 @@
+import { getMadnessTier, refreshableDiceCount } from '@deep-regrets/shared';
+
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
@@ -35,8 +37,15 @@ export function pendingAnswer(room: any, id: string): [string, any] | null {
   if (d.pendingOpponentChoiceShoalIndex !== undefined) return ['RESOLVE_OPPONENT_CHOICE', { shoalIndex: d.pendingOpponentChoiceShoalIndex, chosenPlayerId: pick(others) }];
   if (d.pendingShopDraw) return ['RESOLVE_SHOP_DRAW_CHOICE', { chosenIds: d.pendingShopDraw.drawn.slice(0, d.pendingShopDraw.keep).map((x: any) => x.id) }];
   if (d.pendingTackleDicePurchase) return ['RESOLVE_TACKLE_DICE_ACTIVATION', { activeIndices: range(Math.min(4, p.freshDice.length + p.spentDice.length + d.pendingTackleDicePurchase.drawnDice.length)) }];
-  if (d.pendingRefreshDiceChoice) return ['RESOLVE_REFRESH_DICE_CHOICE', p.freshDice.length < 4 && p.spentDice.length ? { spentIndex: 0 } : p.freshDice.length ? { freshIndex: 0 } : { spentIndex: 0 }];
-  if (d.pendingFreshDiceRerollChoice) return ['RESOLVE_FRESH_DICE_REROLL_CHOICE', { freshIndex: 0 }];
+  if (d.pendingRefreshDiceChoice) {
+    const maxDice = getMadnessTier(p.regretHand.length).maxDice;
+    const needed = refreshableDiceCount(p, d.pendingRefreshDiceChoice.remaining, maxDice);
+    const spentIndices = range(Math.min(needed, p.spentDice.length, Math.max(0, maxDice - p.freshDice.length)));
+    return ['RESOLVE_REFRESH_DICE_CHOICE', { spentIndices, freshIndices: range(needed - spentIndices.length) }];
+  }
+  if (d.pendingFreshDiceRerollChoice) {
+    return ['RESOLVE_FRESH_DICE_REROLL_CHOICE', { freshIndices: range(Math.min(d.pendingFreshDiceRerollChoice.remaining, p.freshDice.length)) }];
+  }
   if (d.pendingIncrementDiceChoice) return ['RESOLVE_INCREMENT_DICE_CHOICE', { freshIndex: pick(range(p.freshDice.length).filter((i) => p.freshDice[i].value < (p.freshDice[i].faces ? Math.max(...p.freshDice[i].faces) : p.freshDice[i].maxValue))) }];
   if (d.pendingIronCoffinOffer) return ['RESOLVE_IRON_COFFIN_OFFER', { accept: Math.random() < 0.5 }];
   if (d.pendingSirenChoice) return ['RESOLVE_SIREN_CHOICE', { accept: Math.random() < 0.5 }];

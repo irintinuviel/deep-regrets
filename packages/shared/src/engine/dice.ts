@@ -157,3 +157,48 @@ export function setFreshDieToMax(dice: EngineDie[], freshIndex: number): void {
   if (die.value >= die.maxValue) throw new EngineError('That die is already at its highest value');
   die.value = die.maxValue;
 }
+
+function requireDistinct(indices: number[]): void {
+  if (new Set(indices).size !== indices.length) throw new EngineError('Choose different dice');
+}
+
+/** Ile różnych kości gracz może naraz odświeżyć: nieaktywne tylko w ramach Max Dice. */
+export function refreshableDiceCount(player: PlayerEngineState, count: number, maxDice: number): number {
+  const room = Math.max(0, maxDice - player.freshDice.length);
+  return Math.min(count, player.freshDice.length + Math.min(player.spentDice.length, room));
+}
+
+/** "Refresh N dice": gracz wskazuje N różnych kości, potem rzuca wszystkimi naraz. */
+export function refreshChosenDice(
+  player: PlayerEngineState,
+  chosen: { spentIndices: number[]; freshIndices: number[] },
+  rng: () => number,
+  maxDice: number,
+  count: number,
+): EngineDie[] {
+  const { spentIndices, freshIndices } = chosen;
+  requireDistinct(spentIndices);
+  requireDistinct(freshIndices);
+  const needed = refreshableDiceCount(player, count, maxDice);
+  if (spentIndices.length + freshIndices.length !== needed) {
+    throw new EngineError(`Choose exactly ${needed} ${needed === 1 ? 'die' : 'dice'}`);
+  }
+  if (spentIndices.some((i) => !player.spentDice[i])) throw new EngineError('Invalid spent die');
+  if (freshIndices.some((i) => !player.freshDice[i])) throw new EngineError('Invalid active die');
+  if (spentIndices.length > Math.max(0, maxDice - player.freshDice.length)) {
+    throw new EngineError(`You can have at most ${maxDice} active dice`);
+  }
+  const rolled = freshIndices.map((i) => resolveRefreshDiceChoice(player, i, rng, maxDice, 'fresh'));
+  // Od najwyższego indeksu, żeby wyjęcie jednej kości nie przesuwało następnych.
+  for (const i of [...spentIndices].sort((a, b) => b - a)) rolled.push(resolveRefreshDiceChoice(player, i, rng, maxDice));
+  return rolled;
+}
+
+/** "Reroll N": N różnych aktywnych kości, jeden wspólny rzut. */
+export function rerollChosenFreshDice(player: PlayerEngineState, freshIndices: number[], rng: () => number, count: number): EngineDie[] {
+  requireDistinct(freshIndices);
+  const needed = Math.min(count, player.freshDice.length);
+  if (freshIndices.length !== needed) throw new EngineError(`Choose exactly ${needed} ${needed === 1 ? 'die' : 'dice'}`);
+  if (freshIndices.some((i) => !player.freshDice[i])) throw new EngineError('Invalid active die');
+  return freshIndices.map((i) => resolveFreshDiceRerollChoice(player, i, rng));
+}

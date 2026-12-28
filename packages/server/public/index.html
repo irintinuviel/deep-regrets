@@ -168,6 +168,20 @@
   .depth-row-3 { top: 71.4%; height: 27.2%; }
   .column-blocked { filter: grayscale(70%) brightness(0.5); }
   .depth-row.depth-unavailable .shoals { filter: grayscale(50%) brightness(0.55); }
+  /* Wybór Shoala do podglądu: można wskazać każdą głębokość, więc nic nie jest przyciemnione. */
+  .choosing-shoal .depth-row.depth-unavailable .shoals, .choosing-shoal .column-blocked { filter: none; }
+  .peek-target { cursor: pointer; animation: peek-pulse 1.2s ease-in-out infinite alternate; }
+  .peek-target:hover { animation: none; box-shadow: 0 0 0 5px #fff; }
+  @keyframes peek-pulse {
+    from { box-shadow: 0 0 0 3px var(--lime); }
+    to { box-shadow: 0 0 0 6px var(--lime), 0 0 26px 6px var(--lime); }
+  }
+  .peek-unavailable { display: inline-block; padding: 3px 8px; border-radius: 6px; background: rgba(16,28,36,0.85); color: #fff; font-size: 12px; }
+  .peek-banner {
+    margin-bottom: 8px; padding: 10px 14px;
+    background: var(--lime); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; font-size: 17px;
+  }
+  @media (prefers-reduced-motion: reduce) { .peek-target { animation: none; box-shadow: 0 0 0 5px var(--lime); } }
   /* Lewa kolumna "Ships" na planszy: łódka gracza / przycisk zejścia. */
   .depth-label {
     position: absolute; left: 0.6%; top: 9%; width: 10.6%; text-align: center;
@@ -1044,7 +1058,7 @@
 
     <div class="modal-overlay hidden" id="refreshDiceChoiceModal">
       <div class="modal-box" style="max-width:480px;">
-        <h2>Refresh a die</h2>
+        <h2>Refresh dice</h2>
         <p class="modal-sub" id="refreshDiceChoiceSub"></p>
         <div id="refreshDiceChoiceOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;"></div>
       </div>
@@ -1052,7 +1066,7 @@
 
     <div class="modal-overlay hidden" id="freshDiceRerollChoiceModal">
       <div class="modal-box" style="max-width:480px;">
-        <h2>Reroll a die</h2>
+        <h2>Reroll dice</h2>
         <p class="modal-sub" id="freshDiceRerollChoiceSub"></p>
         <div id="freshDiceRerollChoiceOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;"></div>
       </div>
@@ -1860,34 +1874,55 @@ function showFinalScores(scores) {
 }
 
 function renderRefreshDiceChoiceModal() {
-  const modal = $('refreshDiceChoiceModal');
-  modal.classList.toggle('hidden', !pendingRefreshDiceChoice);
-  if (!pendingRefreshDiceChoice) return;
-
-  const source = pendingRefreshDiceChoice.fishName ?? pendingRefreshDiceChoice.itemName ?? '?';
-  $('refreshDiceChoiceSub').textContent =
-    `${source}: choose a die to roll again. Remaining: ${pendingRefreshDiceChoice.remaining}.`;
-
+  const pending = pendingRefreshDiceChoice;
+  $('refreshDiceChoiceModal').classList.toggle('hidden', !pending);
+  if (!pending) return;
   const mine = me();
-  const optionsDiv = $('refreshDiceChoiceOptions');
-  optionsDiv.innerHTML = '';
-  const isFull = mine.devVisibleFreshDice.length >= getMaxDiceForRegretCount(mine.regretCardCount);
-  const addGroup = (title, values, colors, key, blocked) => {
-    if (values.length === 0) return;
+  const room_ = Math.max(0, getMaxDiceForRegretCount(mine.regretCardCount) - mine.devVisibleFreshDice.length);
+  const spent = { title: 'Spent', key: 'spentIndices', values: Array.from(mine.devVisibleSpentDice), colors: Array.from(mine.devVisibleSpentDiceColors ?? []), limit: room_ };
+  const active = { title: 'Active', key: 'freshIndices', values: Array.from(mine.devVisibleFreshDice), colors: Array.from(mine.devVisibleFreshDiceColors ?? []), limit: Infinity };
+  const needed = Math.min(pending.remaining, active.values.length + Math.min(spent.values.length, room_));
+  $('refreshDiceChoiceSub').textContent =
+    `${pending.fishName ?? pending.itemName ?? 'Refresh'}: choose ${needed} ${needed === 1 ? 'die' : 'different dice'}, then roll.`;
+  renderDicePicker($('refreshDiceChoiceOptions'), pending, needed, [spent, active], 'RESOLVE_REFRESH_DICE_CHOICE');
+}
+
+/** Wybór `needed` różnych kości i jeden wspólny rzut. Wybór żyje w `pending.selected`. */
+function renderDicePicker(container, pending, needed, groups, message) {
+  pending.selected ??= [];
+  const chosen = (key) => pending.selected.filter((s) => s.key === key).map((s) => s.i);
+  container.innerHTML = '';
+  for (const { title, key, values, colors, limit } of groups) {
+    if (values.length === 0) continue;
+    const full = chosen(key).length >= limit;
     const group = document.createElement('div');
-    group.innerHTML = `<div class="refresh-title">${title}${blocked ? ': your active dice are full' : ''}</div><div class="dice-row"></div>`;
+    group.innerHTML = `<div class="refresh-title">${title}${limit === 0 ? ': your active dice are full' : ''}</div><div class="dice-row"></div>`;
     values.forEach((value, i) => {
+      const isChosen = chosen(key).includes(i);
       const die = document.createElement('div');
-      die.className = 'die selectable';
+      die.className = 'die selectable' + (isChosen ? ' selected' : '');
       applyDieVisual(die, value, colors[i]);
-      if (blocked) die.style.cssText = 'opacity:0.4; pointer-events:none;';
-      else die.addEventListener('click', () => room.send('RESOLVE_REFRESH_DICE_CHOICE', { [key]: i }));
+      const blocked = !isChosen && (full || (needed > 1 && pending.selected.length >= needed));
+      if (blocked) die.style.cssText += 'opacity:0.4; pointer-events:none;';
+      else die.addEventListener('click', () => {
+        if (isChosen) pending.selected = pending.selected.filter((s) => s.key !== key || s.i !== i);
+        else pending.selected = needed === 1 ? [{ key, i }] : [...pending.selected, { key, i }];
+        renderDicePicker(container, pending, needed, groups, message);
+      });
       group.lastElementChild.appendChild(die);
     });
-    optionsDiv.appendChild(group);
-  };
-  addGroup('Spent', Array.from(mine.devVisibleSpentDice), Array.from(mine.devVisibleSpentDiceColors ?? []), 'spentIndex', isFull);
-  addGroup('Active', Array.from(mine.devVisibleFreshDice), Array.from(mine.devVisibleFreshDiceColors ?? []), 'freshIndex', false);
+    container.appendChild(group);
+  }
+  const roll = document.createElement('button');
+  roll.className = 'primary';
+  roll.style.flexBasis = '100%';
+  roll.disabled = pending.selected.length !== needed;
+  roll.textContent = needed === 1 ? 'Roll the die' : `Roll ${pending.selected.length}/${needed} dice`;
+  roll.addEventListener('click', () => {
+    roll.disabled = true;
+    room.send(message, Object.fromEntries(groups.map(({ key }) => [key, chosen(key)])));
+  });
+  container.appendChild(roll);
 }
 
 /** ZGŁOSZONY BŁĄD (skorygowane): Lionfish i podobne (onReveal,
@@ -1896,35 +1931,17 @@ function renderRefreshDiceChoiceModal() {
  *  swoich AKTYWNYCH kości przerzucić, w wyskakującym okienku (TA SAMA
  *  struktura co renderRefreshDiceChoiceModal, ale Fresh zamiast Spent Pool). */
 function renderFreshDiceRerollChoiceModal() {
-  const modal = $('freshDiceRerollChoiceModal');
-  modal.classList.toggle('hidden', !pendingFreshDiceRerollChoice);
-  if (!pendingFreshDiceRerollChoice) return;
-
-  const source = pendingFreshDiceRerollChoice.fishName ?? '?';
+  const pending = pendingFreshDiceRerollChoice;
+  $('freshDiceRerollChoiceModal').classList.toggle('hidden', !pending);
+  if (!pending) return;
+  const mine = me();
+  const values = Array.from(mine?.devVisibleFreshDice ?? []);
+  const needed = Math.min(pending.remaining, values.length);
   $('freshDiceRerollChoiceSub').textContent =
-    `${source}: choose an active die to reroll. Remaining: ${pendingFreshDiceRerollChoice.remaining}.`;
-
-  const me_ = me();
-  const freshDice = me_?.devVisibleFreshDice ? Array.from(me_.devVisibleFreshDice) : [];
-  const freshColors = me_?.devVisibleFreshDiceColors ? Array.from(me_.devVisibleFreshDiceColors) : [];
-
-  const optionsDiv = $('freshDiceRerollChoiceOptions');
-  optionsDiv.innerHTML = '';
-  if (freshDice.length === 0) {
-    optionsDiv.innerHTML = '<i style="color:var(--text-dim); font-size:12px;">No active dice.</i>';
-    return;
-  }
-  freshDice.forEach((value, i) => {
-    const color = freshColors[i];
-    const die = document.createElement('div');
-    die.className = 'die selectable' + (color && color !== 'player' && color !== 'omen' ? ` tackle-${color}` : '');
-    die.style.position = 'relative';
-    applyDieVisual(die, value, color);
-    die.addEventListener('click', () => {
-      room.send('RESOLVE_FRESH_DICE_REROLL_CHOICE', { freshIndex: i });
-    });
-    optionsDiv.appendChild(die);
-  });
+    `${pending.fishName ?? 'Reroll'}: choose ${needed} ${needed === 1 ? 'active die' : 'different active dice'}, then roll.`;
+  renderDicePicker($('freshDiceRerollChoiceOptions'), pending, needed,
+    [{ title: 'Active', key: 'freshIndices', values, colors: Array.from(mine?.devVisibleFreshDiceColors ?? []), limit: Infinity }],
+    'RESOLVE_FRESH_DICE_REROLL_CHOICE');
 }
 
 /** ZGŁOSZONA NOWA MECHANIKA: "w przypadku jakiejkolwiek ryby czy
@@ -3003,26 +3020,14 @@ function wireRoom(room) {
     showOtherPlayerAutoFishSplash(msg.byPlayerId, msg.fish, msg.kind);
   });
   room.onMessage('REFRESH_DICE_CHOICE_RESULT', (msg) => {
-    log(`Refreshed a die: ${msg.recovered.value}`, 'log-ok');
-    if (msg.done) {
-      pendingRefreshDiceChoice = null;
-    } else {
-      pendingRefreshDiceChoice = { remaining: msg.remaining };
-    }
+    log(`Refreshed: ${msg.values.join(', ')}`, 'log-ok');
+    pendingRefreshDiceChoice = null;
     renderRefreshDiceChoiceModal();
     if (room.state) renderState(room.state);
   });
   room.onMessage('FRESH_DICE_REROLL_CHOICE_RESULT', (msg) => {
-    log(msg.rerolled ? `Rerolled a die: ${msg.rerolled.value}` : 'No active dice to reroll', 'log-ok');
-    if (msg.done) {
-      pendingFreshDiceRerollChoice = null;
-    } else {
-      // ZGŁOSZONY BŁĄD: nazwa ryby GUBIŁA SIĘ przy DRUGIM i kolejnych
-      // przerzutach z TEJ SAMEJ sekwencji (np. Whiptail Stingray z
-      // wieloma wymaganymi przerzutami) — podtytuł pokazywał "?:" zamiast
-      // nazwy karty. Zachowujemy POPRZEDNIĄ nazwę zamiast ją tracić.
-      pendingFreshDiceRerollChoice = { remaining: msg.remaining, fishName: pendingFreshDiceRerollChoice?.fishName };
-    }
+    log(msg.values.length ? `Rerolled: ${msg.values.join(', ')}` : 'No active dice to reroll', 'log-ok');
+    pendingFreshDiceRerollChoice = null;
     renderFreshDiceRerollChoiceModal();
     if (room.state) renderState(room.state);
   });
@@ -3333,6 +3338,24 @@ function isOutsideMyColumn(shoalIndex) {
 }
 const myColumnMessage = () => `You can only fish in column ${me().fishingColumn + 1} for the rest of the week.`;
 
+/** Podgląd do wybrania na planszy (pojedynczy Shoal, kolumna albo rząd) lub null. */
+function getPeekPrompt() {
+  if (pendingPeekChoice?.remaining > 0) {
+    const n = pendingPeekChoice.remaining;
+    return { source: pendingPeekChoice.fish?.name ?? 'Peek', text: `Choose a shoal and peek at its top fish.${n > 1 ? ` ${n} peeks left.` : ''}`, button: 'Peek' };
+  }
+  if (pendingColumnPeekChoice) {
+    const line = pendingColumnPeekChoice.line === 'row' ? 'Depth' : 'column';
+    return { source: pendingColumnPeekChoice.source ?? 'Peek', text: `Choose a ${line} and peek at its top fish.`, button: `Peek at this ${line}` };
+  }
+  return null;
+}
+
+function selectedDiceSum() {
+  const dice = me()?.devVisibleFreshDice ?? [];
+  return selectedDiceIndices.reduce((sum, i) => sum + (dice[i] ?? 0), 0);
+}
+
 function getFishBlockReason(state, effectiveDifficulty, isDecline, shoalIndex) {
   const base = getBaseActionBlockReason(state);
   if (base) return base;
@@ -3363,6 +3386,15 @@ function getFishBlockReason(state, effectiveDifficulty, isDecline, shoalIndex) {
       ? 'Select a die to pay for the Dink.'
       : 'Select the dice you want to spend.';
   }
+  // Dink kosztuje dokładnie jedną kość: przy kilku zaznaczonych nie byłoby
+  // wiadomo, którą serwer zabierze.
+  if (isDecline) return selectedDiceIndices.length > 1 ? 'A Dink costs 1 die. Select only one.' : null;
+  if (exactDice !== null && selectedDiceIndices.length !== exactDice) {
+    return `Select exactly ${exactDice} ${exactDice === 1 ? 'die' : 'dice'}.`;
+  }
+  // Za mała suma oznaczałaby Dinka zamiast ryby, więc "Fish" czeka na pełną.
+  const sum = selectedDiceSum();
+  if (sum < (effectiveDifficulty ?? 0)) return `Selected ${sum} of ${effectiveDifficulty}. Select more dice.`;
   return null; // wszystko OK, łowienie możliwe
 }
 
@@ -3524,18 +3556,19 @@ function renderSeaBoard(state) {
   $('seaBoardPanel').classList.toggle('hidden', myLocForPanel?.location === 'port');
 
   const revealBlockReason = getRevealBlockReason(state);
-  if (pendingPeekChoice || revealBlockReason) {
+  const peekPrompt = getPeekPrompt();
+  board.classList.toggle('choosing-shoal', !!peekPrompt);
+  if (peekPrompt) {
+    const banner = document.createElement('div');
+    banner.className = 'peek-banner';
+    banner.innerHTML = `<b>${peekPrompt.source}:</b> ${peekPrompt.text}`;
+    board.appendChild(banner);
+  } else if (revealBlockReason) {
     const reasonDiv = document.createElement('div');
     reasonDiv.style.cssText = 'font-size:12px; margin-bottom:8px; padding:6px 8px; border-radius:6px;';
-    if (pendingPeekChoice) {
-      reasonDiv.style.background = 'rgba(5,15,25,0.8)';
-      reasonDiv.style.color = 'var(--accent)';
-      reasonDiv.textContent = `${pendingPeekChoice.fish?.name ?? 'Peek'}: choose a shoal. Remaining: ${pendingPeekChoice.remaining}.`;
-    } else {
-      reasonDiv.style.background = 'rgba(40,8,12,0.8)';
-      reasonDiv.style.color = '#ff8a8a';
-      reasonDiv.textContent = revealBlockReason;
-    }
+    reasonDiv.style.background = 'rgba(40,8,12,0.8)';
+    reasonDiv.style.color = '#ff8a8a';
+    reasonDiv.textContent = revealBlockReason;
     board.appendChild(reasonDiv);
   }
 
@@ -3665,8 +3698,8 @@ function renderSeaBoard(state) {
     // już podejrzany przez Can of Worms w tej samej, nierozstrzygniętej
     // sytuacji, NIE jest dostępny do wyboru (nie ma sensu podglądać
     // ponownie tego, co już wiadomo/widać).
-    const isPeekChoiceActive = !!pendingPeekChoice;
-    const peekChoiceEligible = isPeekChoiceActive && !s.revealedFishName && !knownTop;
+    const isPeekChoiceActive = pendingPeekChoice?.remaining > 0;
+    const peekChoiceEligible = isPeekChoiceActive && !s.revealedFishName && !knownTop && s.remainingCount > 0;
 
     // ZGŁOSZONY BŁĄD: "Curious Spyglass nie działa - po użyciu go chcę
     // móc kliknąć wybrany shoal (podobnie jak eyefish)" — poprzednia
@@ -3694,7 +3727,7 @@ function renderSeaBoard(state) {
         ? `<button data-hand-trade-shoal="${i}" ${canFishNow || canActAtSeaNow(state) ? '' : 'disabled'} title="Catches the fish without spending dice">
              ${myHandTradeOption.condition.verb === 'discard' ? '' : ''} ${myHandTradeOption.condition.verb === 'discard' ? 'Discard' : 'Show'} ${myHandTradeOption.handFishName}
            </button>`
-        : `<button data-shoal="${i}" ${canFishNow ? '' : 'disabled'}>Fish${selectedDiceIndices.length ? ` (${selectedDiceIndices.length})` : ''}</button>`;
+        : `<button data-shoal="${i}" ${canFishNow ? '' : 'disabled'} title="${shoalBlockReason ?? 'Catch this fish'}">Fish${selectedDiceIndices.length && effectivePreview ? ` ${selectedDiceSum()}/${effectivePreview}` : ''}</button>`;
       el.innerHTML = `
         ${fish.value !== undefined ? renderFishCardArt(fish, effectivePreview) : ''}
         <div class="card-bottom-panel">
@@ -3703,7 +3736,7 @@ function renderSeaBoard(state) {
           ${diceCountMismatch ? `<div class="effect" style="color:#ff8a8a;">Select exactly ${exactDiceNeeded} ${exactDiceNeeded === 1 ? 'die' : 'dice'}</div>` : ''}
           <div class="actions">
             ${fishOrTradeButton}
-            <button data-decline-shoal="${i}" ${canDeclineNow ? '' : 'disabled'} title="${s.dinkAvailableForRevealed ? `Spend 1 die, take a Dink and leave the fish` : 'The Dink for this fish is already taken'}">${s.dinkAvailableForRevealed ? 'Dink' : 'Taken'}</button>
+            <button data-decline-shoal="${i}" ${canDeclineNow ? '' : 'disabled'} title="${s.dinkAvailableForRevealed ? (declineBlockReason ?? 'Spend 1 die, take a Dink and leave the fish') : 'The Dink for this fish is already taken'}">${s.dinkAvailableForRevealed ? 'Dink' : 'Taken'}</button>
           </div>
         </div>
       `;
@@ -3722,35 +3755,22 @@ function renderSeaBoard(state) {
         ${renderShoalBackArt(s.depth, backSize)}
         <div class="count">${s.remainingCount}<small>cards</small></div>
         ${knownTop ? `<div style="font-size:11px; color:var(--accent);" title="Only you can see this">top: <b>${knownTop.fishName}</b></div>` : ''}
-        <div><button data-reveal-shoal="${i}" ${canRevealNow && !isPeekChoiceActive && !isColumnPeekChoiceActive ? '' : 'disabled'} title="Free, once per turn">Reveal</button></div>
+        ${peekPrompt
+          ? (peekChoiceEligible || columnPeekEligible
+            ? `<div><button class="primary peek-button">${peekPrompt.button}</button></div>`
+            : `<div class="peek-unavailable">${knownTop ? 'Already peeked' : 'Unavailable'}</div>`)
+          : `<div><button data-reveal-shoal="${i}" ${canRevealNow ? '' : 'disabled'} title="Free, once per turn">Reveal</button></div>`}
         ${canPeek && !isPeekChoiceActive && !isColumnPeekChoiceActive ? `<div><button data-peek-shoal="${i}" style="font-size:11px;">Can of Worms</button></div>` : ''}
         ${canWhisperingSkullPeek && !isPeekChoiceActive && !isColumnPeekChoiceActive ? `<div><button data-whispering-skull-peek="${i}" style="font-size:11px;">Whispering Skull</button></div>` : ''}
-        ${isPeekChoiceActive ? (peekChoiceEligible
-          ? `<div style="font-size:11px; color:var(--accent); margin-top:4px;">Click to peek</div>`
-          : `<div style="font-size:11px; color:var(--text-dim); margin-top:4px;" title="You already know this card">Already peeked</div>`
-        ) : ''}
-        ${isColumnPeekChoiceActive ? (columnPeekEligible
-          ? `<div style="font-size:11px; color:var(--accent); margin-top:4px;">Click to peek at this column</div>`
-          : `<div style="font-size:11px; color:var(--text-dim); margin-top:4px;" title="Already revealed">Unavailable</div>`
-        ) : ''}
       `;
-      if (isPeekChoiceActive && peekChoiceEligible) {
-        el.style.cursor = 'pointer';
-        el.style.outline = '2px solid var(--accent)';
-        el.addEventListener('click', (ev) => {
-          if (ev.target.closest('button')) return; // nie przechwytuj kliknięć na przyciski wewnątrz (np. Odkryj — i tak disabled)
-          room.send('RESOLVE_PEEK_CHOICE', { shoalIndex: i });
-        });
-      } else if (isColumnPeekChoiceActive && columnPeekEligible) {
-        // ZGŁOSZONY BŁĄD: Curious Spyglass — patrz komentarz przy
-        // isColumnPeekChoiceActive wyżej. Serwer oczekuje NUMERU KOLUMNY
-        // (0-2), nie shoalIndex — przeliczamy tutaj (kolumna = shoalIndex % 3,
-        // ta sama konwencja co The Mollusk/Rod of the Deep).
-        el.style.cursor = 'pointer';
-        el.style.outline = '2px solid var(--accent)';
-        el.addEventListener('click', (ev) => {
-          if (ev.target.closest('button')) return;
-          room.send('RESOLVE_COLUMN_PEEK_CHOICE', { column: pendingColumnPeekChoice.line === 'row' ? Math.floor(i / 3) : i % 3 });
+      if (peekChoiceEligible || columnPeekEligible) {
+        // Klikalna jest cała karta, a przycisk pokazuje, że trzeba ją kliknąć.
+        el.classList.add('peek-target');
+        el.addEventListener('click', () => {
+          board.style.pointerEvents = 'none'; // drugi klik nie zużyje kolejnego podglądu
+          setTimeout(() => { board.style.pointerEvents = ''; }, 400);
+          if (peekChoiceEligible) room.send('RESOLVE_PEEK_CHOICE', { shoalIndex: i });
+          else room.send('RESOLVE_COLUMN_PEEK_CHOICE', { column: pendingColumnPeekChoice.line === 'row' ? Math.floor(i / 3) : i % 3 });
         });
       } else if (isPeekChoiceActive || isColumnPeekChoiceActive) {
         el.style.opacity = '0.4';

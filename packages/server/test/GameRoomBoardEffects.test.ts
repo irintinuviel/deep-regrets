@@ -255,7 +255,7 @@ test('Ostatnia kość NIE pasuje gracza: w swojej turze może zjeść rybę, odz
   await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 2 });
   assert.match(g.last(g.me, 'ERROR').message, /active dice/);
   await g.send(g.me, 'EAT_FISH', { fishId: card('Foot').id });
-  await g.send(g.me, 'RESOLVE_REFRESH_DICE_CHOICE', { spentIndex: 0 });
+  await g.send(g.me, 'RESOLVE_REFRESH_DICE_CHOICE', { spentIndices: [0] });
   assert.equal(g.engine.freshDice.length, 1);
   await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 2 });
   assert.equal(g.room.state.shoals[2].revealedFishName, '2-a');
@@ -324,8 +324,8 @@ test('Odświeżanie: aktywna kość też może być rzucona, a bez kości nic ni
   g.engine.ownedSupplies = [supply('Scotch Egg')];
   g.engine.spentDice = [];
   await g.send(g.me, 'USE_SUPPLY', { supplyId: 'i006' });
-  await g.send(g.me, 'RESOLVE_REFRESH_DICE_CHOICE', { freshIndex: 1 });
-  assert.equal(g.last(g.me, 'REFRESH_DICE_CHOICE_RESULT').done, true);
+  await g.send(g.me, 'RESOLVE_REFRESH_DICE_CHOICE', { freshIndices: [1] });
+  assert.equal(g.last(g.me, 'REFRESH_DICE_CHOICE_RESULT').values.length, 1);
   assert.equal(g.engine.freshDice.length, 3);
   g.engine.ownedSupplies = [supply("Sea Monkey's Paw")];
   g.engine.freshDice = [];
@@ -453,4 +453,45 @@ test('Podnoszenie kości nie blokuje gracza bez kości ani z samymi maksymalnymi
     assert.equal(g.room.internal.get(g.me.sessionId).pendingIncrementDiceChoice, undefined);
     assert.equal(g.engine.regretHand.length, 0);
   }
+}));
+
+test('Refresh 2 dice: dwie różne kości i jeden wspólny rzut', () => withGame(async (g) => {
+  const internal = () => g.room.internal.get(g.me.sessionId);
+  const die = () => ({ value: 9, maxValue: 3, kind: 'player' });
+  const eatFoot = async (fresh: number, spent: number) => {
+    g.engine.freshDice = Array.from({ length: fresh }, die);
+    g.engine.spentDice = Array.from({ length: spent }, die);
+    g.engine.regretHand = [];
+    internal().pendingRefreshDiceChoice = { remaining: 2 };
+  };
+  const roll = (msg: any) => g.send(g.me, 'RESOLVE_REFRESH_DICE_CHOICE', msg);
+  await eatFoot(1, 3);
+  await roll({ spentIndices: [1, 1] });
+  assert.match(g.last(g.me, 'ERROR').message, /different dice/);
+  await roll({ spentIndices: [1] });
+  assert.match(g.last(g.me, 'ERROR').message, /exactly 2 dice/);
+  assert.equal(g.engine.freshDice.length, 1);
+  await roll({ spentIndices: [0, 2] });
+  assert.equal(g.engine.freshDice.length, 3);
+  assert.equal(g.engine.spentDice.length, 1);
+  assert.equal(g.engine.freshDice.filter((d: any) => d.value <= 3).length, 2, 'rzucone dokładnie dwie kości');
+  assert.equal(internal().pendingRefreshDiceChoice, undefined);
+  // Jedno wolne miejsce: najwyżej jedna kość ze Spent, druga musi być aktywna.
+  await eatFoot(3, 2);
+  await roll({ spentIndices: [0, 1] });
+  assert.match(g.last(g.me, 'ERROR').message, /at most 4 active/);
+  await roll({ spentIndices: [0], freshIndices: [2] });
+  assert.equal(g.engine.freshDice.length, 4);
+  // Tylko jedna kość w ogóle: wystarczy jedna.
+  await eatFoot(0, 1);
+  await roll({ spentIndices: [0] });
+  assert.equal(internal().pendingRefreshDiceChoice, undefined);
+  // Przerzut aktywnych kości działa tak samo.
+  await eatFoot(3, 0);
+  internal().pendingRefreshDiceChoice = undefined;
+  internal().pendingFreshDiceRerollChoice = { remaining: 2 };
+  await g.send(g.me, 'RESOLVE_FRESH_DICE_REROLL_CHOICE', { freshIndices: [0, 0] });
+  assert.match(g.last(g.me, 'ERROR').message, /different dice/);
+  await g.send(g.me, 'RESOLVE_FRESH_DICE_REROLL_CHOICE', { freshIndices: [0, 1] });
+  assert.equal(g.engine.freshDice.filter((d: any) => d.value <= 3).length, 2);
 }));

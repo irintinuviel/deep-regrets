@@ -64,8 +64,8 @@ import {
   executeEffect,
   eatFish,
   resolveEatFishChoice,
-  resolveRefreshDiceChoice,
-  resolveFreshDiceRerollChoice,
+  refreshChosenDice,
+  rerollChosenFreshDice,
   incrementSpecificDie,
   resolveOpponentChoice,
   resolveCatchFishDiscardChoice,
@@ -1398,27 +1398,19 @@ export class GameRoom extends Room<GameStatePublic> {
     // p.10) — konsumpcję tury (jeśli w ogóle potrzebna) obsługuje WYWOŁUJĄCY
     // kontekst (np. EAT_FISH już jest wolną akcją, nie konsumuje tury z
     // definicji — patrz komentarz przy EAT_FISH).
-    this.onMessage('RESOLVE_REFRESH_DICE_CHOICE', (client, msg: { spentIndex?: number; freshIndex?: number }) => {
+    this.onMessage('RESOLVE_REFRESH_DICE_CHOICE', (client, msg: { spentIndices?: number[]; freshIndices?: number[] }) => {
       this.withPlayer(client, (p, pub) => {
         const internal = this.internal.get(client.sessionId)!;
         const pending = internal.pendingRefreshDiceChoice;
         if (!pending) throw new EngineError('No pending die to refresh');
 
         const maxDice = getMadnessTier(p.regretHand.length).maxDice;
-        const recovered = msg.freshIndex !== undefined
-          ? resolveRefreshDiceChoice(p, msg.freshIndex, Math.random, maxDice, 'fresh')
-          : resolveRefreshDiceChoice(p, msg.spentIndex ?? -1, Math.random, maxDice);
-        pending.remaining -= 1;
+        const chosen = { spentIndices: msg.spentIndices ?? [], freshIndices: msg.freshIndices ?? [] };
+        const values = refreshChosenDice(p, chosen, Math.random, maxDice, pending.remaining).map((d) => d.value);
         this.syncPlayerDiceSchema(p, pub);
-
-        if (pending.remaining <= 0) {
-          const remainingEffects = pending.remainingEffects;
-          internal.pendingRefreshDiceChoice = undefined;
-          this.runEffectsAfterRefresh(client.sessionId, p, pub, remainingEffects);
-          client.send('REFRESH_DICE_CHOICE_RESULT', { recovered, remaining: 0, done: true });
-        } else {
-          client.send('REFRESH_DICE_CHOICE_RESULT', { recovered, remaining: pending.remaining, done: false });
-        }
+        internal.pendingRefreshDiceChoice = undefined;
+        this.runEffectsAfterRefresh(client.sessionId, p, pub, pending.remainingEffects);
+        client.send('REFRESH_DICE_CHOICE_RESULT', { values });
       });
     });
 
@@ -1427,35 +1419,30 @@ export class GameRoom extends Room<GameStatePublic> {
     // RESOLVE_REFRESH_DICE_CHOICE wyżej, ale operuje na AKTYWNEJ (Fresh
     // Pool) puli zamiast nieaktywnej (Spent Pool) — kość ZOSTAJE w Fresh
     // Pool, tylko jej wartość się zmienia.
-    this.onMessage('RESOLVE_FRESH_DICE_REROLL_CHOICE', (client, msg: { freshIndex: number }) => {
+    this.onMessage('RESOLVE_FRESH_DICE_REROLL_CHOICE', (client, msg: { freshIndices?: number[] }) => {
       this.withPlayer(client, (p, pub) => {
         const internal = this.internal.get(client.sessionId)!;
         const pending = internal.pendingFreshDiceRerollChoice;
         if (!pending) throw new EngineError('No pending die to reroll');
 
-        const rerolled = resolveFreshDiceRerollChoice(p, msg.freshIndex, Math.random);
-        pending.remaining -= 1;
+        const values = rerollChosenFreshDice(p, msg.freshIndices ?? [], Math.random, pending.remaining).map((d) => d.value);
         this.syncPlayerDiceSchema(p, pub);
 
-        if (pending.remaining <= 0) {
-          const remainingEffects = pending.remainingEffects;
-          internal.pendingFreshDiceRerollChoice = undefined;
-          if (remainingEffects) {
-            for (const effect of remainingEffects) {
-              executeEffect(effect, {
-                player: p,
-                otherPlayers: this.otherEngineStates(client.sessionId),
-                regretPile: this.regretPile,
-                rng: Math.random,
-                location: p.location,
-              });
-            }
-            pub.regretCardCount = p.regretHand.length;
+        const remainingEffects = pending.remainingEffects;
+        internal.pendingFreshDiceRerollChoice = undefined;
+        if (remainingEffects) {
+          for (const effect of remainingEffects) {
+            executeEffect(effect, {
+              player: p,
+              otherPlayers: this.otherEngineStates(client.sessionId),
+              regretPile: this.regretPile,
+              rng: Math.random,
+              location: p.location,
+            });
           }
-          client.send('FRESH_DICE_REROLL_CHOICE_RESULT', { rerolled, remaining: 0, done: true });
-        } else {
-          client.send('FRESH_DICE_REROLL_CHOICE_RESULT', { rerolled, remaining: pending.remaining, done: false });
+          pub.regretCardCount = p.regretHand.length;
         }
+        client.send('FRESH_DICE_REROLL_CHOICE_RESULT', { values });
       });
     });
 
@@ -3384,7 +3371,7 @@ export class GameRoom extends Room<GameStatePublic> {
       this.runEffectsAfterRefresh(id, data.engine, pub, [...(increment?.remainingEffects ?? []), ...(reroll?.remainingEffects ?? [])]);
       const client = this.clientOf(id);
       if (increment) client?.send('INCREMENT_DICE_CHOICE_RESULT', { remaining: 0, done: true });
-      if (reroll) client?.send('FRESH_DICE_REROLL_CHOICE_RESULT', { remaining: 0, done: true });
+      if (reroll) client?.send('FRESH_DICE_REROLL_CHOICE_RESULT', { values: [] });
       if (client) this.sendYourHand(client, data.engine);
       if (increment?.consumesTurnOnResolve && id === this.state.activePlayerId) this.consumeTurn(id);
     }
