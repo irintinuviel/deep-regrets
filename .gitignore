@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.env*
+
+# Instrukcja wydawcy: gra jej nie używa
+Deep-Regrets-Rulebook_EN.pdf
+
+# Nieużywane pliki źródłowe (gra wczytuje wersje JPG/PNG obok)
+packages/server/public/assets/board/*_upscayl_*.png
+packages/server/public/assets/shoal-backs/*.jpeg

@@ -1,0 +1,5232 @@
+[
+  {
+    "id": "f001",
+    "name": "Barracuda",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f002",
+    "name": "Black Scabbardfish",
+    "depth": 1,
+    "value": 3,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f003",
+    "name": "Black Seabass",
+    "depth": 1,
+    "value": 2,
+    "difficulty": 1,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f004",
+    "name": "Cax",
+    "depth": 1,
+    "value": 3,
+    "difficulty": 3,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_OTHER_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f005",
+    "name": "Coelacanth",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 2,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f006",
+    "name": "Corpse",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f007",
+    "name": "Cutthroat Trout",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f008",
+    "name": "Day Octopus",
+    "depth": 1,
+    "value": 3,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly one die"
+  },
+  {
+    "id": "f009",
+    "name": "Eyefish",
+    "depth": 1,
+    "value": 0,
+    "difficulty": 1,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f010",
+    "name": "Filefish",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f011",
+    "name": "Flounder",
+    "depth": 1,
+    "value": 2,
+    "difficulty": 2,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f012",
+    "name": "Flying Gurnard",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f013",
+    "name": "Foot",
+    "depth": 1,
+    "value": 0,
+    "difficulty": 0,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f014",
+    "name": "Fugu",
+    "depth": 1,
+    "value": 3,
+    "difficulty": 3,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "UNTIL_END_OF_TURN",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "ADD_DIFFICULTY",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "DISCARD_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f015",
+    "name": "Geist",
+    "depth": 1,
+    "value": 0,
+    "difficulty": 0,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f016",
+    "name": "Ghoul Ray",
+    "depth": 1,
+    "value": 2,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f017",
+    "name": "Goliath Grouper",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 2,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f018",
+    "name": "Halley's Folly",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 4,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f019",
+    "name": "Hammerhead Shark",
+    "depth": 1,
+    "value": 5,
+    "difficulty": 3,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DISCARD_FISH",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "condition",
+            "key": "SIZE",
+            "value": "small"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f020",
+    "name": "Lionfish",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_DICE",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "FRESH"
+          },
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "ident",
+            "value": "REROLL"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f021",
+    "name": "Mahi-Mahi",
+    "depth": 1,
+    "value": 2,
+    "difficulty": 1,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f022",
+    "name": "Man O' War",
+    "depth": 1,
+    "value": 1,
+    "difficulty": null,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_OPPONENT",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "GIVE",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f023",
+    "name": "Manta Ray",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 3,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "condition",
+            "key": "LOCATION",
+            "value": "at_sea"
+          },
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DISCARD_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f024",
+    "name": "Misery Stalker",
+    "depth": 1,
+    "value": 2,
+    "difficulty": null,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "GIVE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              },
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "PLAYER_WITH_MOST",
+                  "args": [
+                    {
+                      "kind": "ident",
+                      "value": "REGRET"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "IF_TIED",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "DISCARD_SELF"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f025",
+    "name": "Osteofish",
+    "depth": 1,
+    "value": 0,
+    "difficulty": 0,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f026",
+    "name": "Parasitic Larvae",
+    "depth": 1,
+    "value": 1,
+    "difficulty": null,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "CATCH",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISPLAY_FACE_UP",
+            "args": []
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "trigger_binding",
+                  "trigger": "BEFORE_DRAW_REGRET",
+                  "effect": {
+                    "type": "call",
+                    "name": "DRAW_REGRET",
+                    "args": [
+                      {
+                        "kind": "number",
+                        "value": 1
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f027",
+    "name": "Payara",
+    "depth": 1,
+    "value": 3,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f028",
+    "name": "Pram",
+    "depth": 1,
+    "value": 0,
+    "difficulty": 1,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f029",
+    "name": "Scrat",
+    "depth": 1,
+    "value": 3,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "IF_NOT_CAUGHT",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "GIVE",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                },
+                {
+                  "kind": "ident",
+                  "value": "RANDOM_PLAYER"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f030",
+    "name": "Sheepshead",
+    "depth": 1,
+    "value": 2,
+    "difficulty": 1,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f031",
+    "name": "Sockeyesalmon",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 1,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f032",
+    "name": "Striped Marlin",
+    "depth": 1,
+    "value": 5,
+    "difficulty": 4,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "DISCARD_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f033",
+    "name": "Sunfish",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 2,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "condition",
+            "key": "LOCATION",
+            "value": "at_sea"
+          },
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DISCARD_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f034",
+    "name": "Swordfish",
+    "depth": 1,
+    "value": 5,
+    "difficulty": 4,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DISCARD_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f035",
+    "name": "Tidal Ttrafficker",
+    "depth": 1,
+    "value": null,
+    "difficulty": null,
+    "size": null,
+    "type": null,
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_SUPPLIES",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_SELF",
+            "args": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f036",
+    "name": "Tiger Shark",
+    "depth": 1,
+    "value": 5,
+    "difficulty": 3,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DISCARD_FISH",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "condition",
+            "key": "SIZE",
+            "value": "small"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f037",
+    "name": "Triggerfish",
+    "depth": 1,
+    "value": 1,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "RANDOM"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f038",
+    "name": "Tumorous Fish",
+    "depth": 1,
+    "value": 2,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f039",
+    "name": "Whiptail Stingray",
+    "depth": 1,
+    "value": 4,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_DICE",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "FRESH"
+          },
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "ident",
+            "value": "REROLL"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f040",
+    "name": "Amulet of Agartha",
+    "depth": 2,
+    "value": null,
+    "difficulty": 3,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "ADD_DICE",
+                  "args": [
+                    {
+                      "kind": "ident",
+                      "value": "OMEN"
+                    },
+                    {
+                      "kind": "number",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f041",
+    "name": "Bathyphysa Conifera",
+    "depth": 2,
+    "value": 2,
+    "difficulty": null,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_OPPONENT",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "GIVE",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f042",
+    "name": "Humpback Whale",
+    "depth": 2,
+    "value": null,
+    "difficulty": null,
+    "size": null,
+    "type": null,
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "ALL_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "sequence",
+                  "effects": [
+                    {
+                      "type": "call",
+                      "name": "INCREMENT_DICE",
+                      "args": [
+                        {
+                          "kind": "number",
+                          "value": 1
+                        }
+                      ]
+                    },
+                    {
+                      "type": "call",
+                      "name": "DISCARD_REGRET",
+                      "args": [
+                        {
+                          "kind": "number",
+                          "value": 2
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_SELF",
+            "args": []
+          },
+          {
+            "type": "call",
+            "name": "GIVE_ACTION",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "ACTIVE_PLAYER"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f043",
+    "name": "Bluefin Tuna",
+    "depth": 2,
+    "value": 5,
+    "difficulty": 3,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DISCARD_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f044",
+    "name": "Bowel Angel",
+    "depth": 2,
+    "value": 5,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f045",
+    "name": "Box Jellyfish",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_DICE",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "FRESH"
+          },
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "ident",
+            "value": "REROLL"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f046",
+    "name": "Brittle Lung",
+    "depth": 2,
+    "value": 7,
+    "difficulty": 5,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly three dice. if you dont catch Brittle Lung, discard it"
+  },
+  {
+    "id": "f047",
+    "name": "Bubo",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f048",
+    "name": "Colossal Squid",
+    "depth": 2,
+    "value": 3,
+    "difficulty": null,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "CATCH",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "RESTRICT_CATCH_COLUMN",
+                  "args": [
+                    {
+                      "kind": "effect",
+                      "value": {
+                        "type": "call",
+                        "name": "GET_COLUMN",
+                        "args": [
+                          {
+                            "kind": "ident",
+                            "value": "SELF"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f049",
+    "name": "Cruachan Spawn",
+    "depth": 2,
+    "value": 5,
+    "difficulty": 4,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "ALL_OTHER_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "DRAW_REGRET",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 4
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f050",
+    "name": "Deep Dealer",
+    "depth": 2,
+    "value": null,
+    "difficulty": null,
+    "size": null,
+    "type": null,
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_SUPPLIES",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_SELF",
+            "args": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f051",
+    "name": "Dunkleosteus",
+    "depth": 2,
+    "value": 6,
+    "difficulty": 5,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_TOP_CARD",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "ALL_SHOALS"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f052",
+    "name": "Fried Egg Jellyfish",
+    "depth": 2,
+    "value": 2,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_DICE",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "FRESH"
+          },
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "ident",
+            "value": "REROLL"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f053",
+    "name": "Frilled Shark",
+    "depth": 2,
+    "value": 4,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DISCARD_FISH",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "condition",
+            "key": "SIZE",
+            "value": "small"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f054",
+    "name": "Giant Octopus",
+    "depth": 2,
+    "value": 6,
+    "difficulty": 4,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly two dice"
+  },
+  {
+    "id": "f055",
+    "name": "Great White Shark",
+    "depth": 2,
+    "value": 6,
+    "difficulty": 4,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DISCARD_FISH",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                },
+                {
+                  "kind": "condition",
+                  "key": "SIZE",
+                  "value": "small"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f056",
+    "name": "Green Moray",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly one die"
+  },
+  {
+    "id": "f057",
+    "name": "Grief Lurker",
+    "depth": 2,
+    "value": 3,
+    "difficulty": null,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "GIVE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              },
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "PLAYER_WITH_MOST",
+                  "args": [
+                    {
+                      "kind": "ident",
+                      "value": "REGRET"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "IF_TIED",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "DISCARD_SELF"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f058",
+    "name": "Halibut",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 2,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f059",
+    "name": "Iron Coffin",
+    "depth": 2,
+    "value": 0,
+    "difficulty": null,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "trigger_binding",
+                  "trigger": "ANYTIME",
+                  "effect": {
+                    "type": "call",
+                    "name": "OFFER_TO_PLAYER",
+                    "args": [
+                      {
+                        "kind": "effect",
+                        "value": {
+                          "type": "call",
+                          "name": "GIVE_CARD",
+                          "args": [
+                            {
+                              "kind": "ident",
+                              "value": "REGRET"
+                            },
+                            {
+                              "kind": "condition",
+                              "key": "MAX",
+                              "value": "2"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "effect",
+                        "value": {
+                          "type": "call",
+                          "name": "ON_ACCEPT:REFRESH_DICE",
+                          "args": [
+                            {
+                              "kind": "number",
+                              "value": 1
+                            },
+                            {
+                              "kind": "ident",
+                              "value": "TARGET_PLAYER"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f060",
+    "name": "Lamprey",
+    "depth": 2,
+    "value": 2,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "specialCondition": "reveal a large fish from your hand to catch this automatically"
+  },
+  {
+    "id": "f061",
+    "name": "Mermaid",
+    "depth": 2,
+    "value": 4,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f062",
+    "name": "Midas Devil",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 3,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "ADD_GOLD",
+          "args": [
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "ALL_OTHER_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "ADD_GOLD",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f063",
+    "name": "Monkfish",
+    "depth": 2,
+    "value": 4,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f064",
+    "name": "Northern Stargazer",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 2,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "IF_NOT_CAUGHT",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "SHUFFLE_INTO_SHOAL",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f065",
+    "name": "Porcupine Fish",
+    "depth": 2,
+    "value": 4,
+    "difficulty": 4,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "MODIFY_DIFFICULTY",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "SELF"
+          },
+          {
+            "kind": "number",
+            "value": -2
+          },
+          {
+            "kind": "condition",
+            "key": "DURATION",
+            "value": "TURN"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "DISCARD_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 4
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 2
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f066",
+    "name": "Remora",
+    "depth": 2,
+    "value": 2,
+    "difficulty": 1,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "specialCondition": "reveal a shark from your hand to catch this automatically"
+  },
+  {
+    "id": "f067",
+    "name": "Rotfish",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 2,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "FLIP_CARD",
+            "args": [
+              {
+                "kind": "string",
+                "value": "Can of Worms"
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "FLIP_CARD",
+            "args": [
+              {
+                "kind": "string",
+                "value": "Can of Worms"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f068",
+    "name": "Sarcastic Fringehead",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 2,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f069",
+    "name": "Sea Monkey",
+    "depth": 2,
+    "value": 5,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "GIVE_CARD_TO",
+          "args": [
+            {
+              "kind": "ident",
+              "value": "ALL_OTHER_PLAYERS"
+            },
+            {
+              "kind": "ident",
+              "value": "REGRET"
+            },
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "TAKE_CARD_FROM",
+          "args": [
+            {
+              "kind": "ident",
+              "value": "ALL_OTHER_PLAYERS"
+            },
+            {
+              "kind": "ident",
+              "value": "REGRET"
+            },
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f070",
+    "name": "Selkie",
+    "depth": 2,
+    "value": 6,
+    "difficulty": 5,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "ADD_GOLD",
+          "args": [
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "ALL_OTHER_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "ADD_GOLD",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f071",
+    "name": "Siren",
+    "depth": 2,
+    "value": 5,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "PLAYERS_AT_SEA",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "MAY",
+              "args": [
+                {
+                  "kind": "effect",
+                  "value": {
+                    "type": "sequence",
+                    "effects": [
+                      {
+                        "type": "call",
+                        "name": "DRAW_REGRET",
+                        "args": [
+                          {
+                            "kind": "number",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "call",
+                        "name": "MOVE_BOAT",
+                        "args": [
+                          {
+                            "kind": "condition",
+                            "key": "DEPTH",
+                            "value": "2"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f072",
+    "name": "Spider Crab",
+    "depth": 2,
+    "value": 4,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f073",
+    "name": "Stoor Worm",
+    "depth": 2,
+    "value": 7,
+    "difficulty": 5,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DISCARD_ITEM",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "ALL_OTHER_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "DRAW_REGRET",
+                  "args": [
+                    {
+                      "kind": "number",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f074",
+    "name": "Stye Eel",
+    "depth": 2,
+    "value": 3,
+    "difficulty": 3,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly one die"
+  },
+  {
+    "id": "f075",
+    "name": "Sub Matriarch",
+    "depth": 2,
+    "value": 6,
+    "difficulty": 2,
+    "size": "large",
+    "type": "foul",
+    "abilities": {},
+    "specialCondition": "MODIFY_DIFFICULTY(SELF, +1 * COUNT(HAND, TYPE:FISH))"
+  },
+  {
+    "id": "f076",
+    "name": "The Mollusk",
+    "depth": 2,
+    "value": 4,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "REVEAL_CARDS",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "THIS_COLUMN"
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 8
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f077",
+    "name": "Whispering Skull",
+    "depth": 2,
+    "value": null,
+    "difficulty": 2,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "ONCE_PER_TURN",
+                  "args": [
+                    {
+                      "kind": "effect",
+                      "value": {
+                        "type": "call",
+                        "name": "MAY",
+                        "args": [
+                          {
+                            "kind": "ident",
+                            "value": "PEEK_FISH"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f078",
+    "name": "Orca",
+    "depth": 2,
+    "value": 0,
+    "difficulty": 3,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "sequence",
+                  "effects": [
+                    {
+                      "type": "call",
+                      "name": "PREVENT_SELL",
+                      "args": [
+                        {
+                          "kind": "ident",
+                          "value": "SELF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "call",
+                      "name": "PREVENT_TROPHY",
+                      "args": [
+                        {
+                          "kind": "ident",
+                          "value": "SELF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "call",
+                      "name": "MODIFY_DIFFICULTY",
+                      "args": [
+                        {
+                          "kind": "condition",
+                          "key": "TARGET",
+                          "value": "FOUL_FISH"
+                        },
+                        {
+                          "kind": "number",
+                          "value": -1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f079",
+    "name": "Abyssal Colony",
+    "depth": 3,
+    "value": 3,
+    "difficulty": null,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_OPPONENT",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "GIVE",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f080",
+    "name": "Abyssal Star",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "choice",
+            "options": [
+              {
+                "type": "call",
+                "name": "PEEK_ROW",
+                "args": []
+              },
+              {
+                "type": "call",
+                "name": "PEEK_COLUMN",
+                "args": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f081",
+    "name": "Anglerfish",
+    "depth": 3,
+    "value": 4,
+    "difficulty": 3,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "PEEK_CARD",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "CARD_BELOW",
+                  "args": [
+                    {
+                      "kind": "ident",
+                      "value": "SELF"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MAY",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "REVEAL_CARD",
+                  "args": [
+                    {
+                      "kind": "effect",
+                      "value": {
+                        "type": "call",
+                        "name": "CARD_BELOW",
+                        "args": [
+                          {
+                            "kind": "ident",
+                            "value": "SELF"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f082",
+    "name": "Benthic Slug",
+    "depth": 3,
+    "value": 4,
+    "difficulty": 2,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "FLIP_CARD",
+            "args": [
+              {
+                "kind": "string",
+                "value": "Can of Worms"
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f083",
+    "name": "Bride of the Sea",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "ALL_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "DISCARD_REGRET",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "ALL_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "DRAW_REGRET",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f084",
+    "name": "Deepworm",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 3,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "FLIP_CARD",
+            "args": [
+              {
+                "kind": "string",
+                "value": "Can of Worms"
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f085",
+    "name": "Rocabarraigh Denizen",
+    "depth": 3,
+    "value": 8,
+    "difficulty": 6,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "OTHER_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "DRAW_REGRET",
+                  "args": [
+                    {
+                      "kind": "number",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f086",
+    "name": "Barreleye",
+    "depth": 3,
+    "value": 3,
+    "difficulty": 2,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "PEEK_FISH",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "CARD_AT_DEPTH",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "THIS_COLUMN"
+                },
+                {
+                  "kind": "number",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f087",
+    "name": "Bathyal Queen",
+    "depth": 3,
+    "value": 7,
+    "difficulty": 5,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MAY_REPEAT",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "REVEAL_FISH",
+                  "args": [
+                    {
+                      "kind": "effect",
+                      "value": {
+                        "type": "call",
+                        "name": "SELECT",
+                        "args": [
+                          {
+                            "kind": "ident",
+                            "value": "HIDDEN_BOARD_FISH"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f088",
+    "name": "Aphotic Asp",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 3,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f089",
+    "name": "Eversquid",
+    "depth": 3,
+    "value": 2,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "sequence",
+                  "effects": [
+                    {
+                      "type": "call",
+                      "name": "PREVENT_SELL",
+                      "args": [
+                        {
+                          "kind": "ident",
+                          "value": "SELF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "call",
+                      "name": "PREVENT_TROPHY",
+                      "args": [
+                        {
+                          "kind": "ident",
+                          "value": "SELF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "call",
+                      "name": "MODIFY_DIFFICULTY",
+                      "args": [
+                        {
+                          "kind": "condition",
+                          "key": "TARGET",
+                          "value": "FAIR_FISH"
+                        },
+                        {
+                          "kind": "number",
+                          "value": -1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f090",
+    "name": "Giant Isopod",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 6,
+    "size": "large",
+    "type": "fair",
+    "abilities": {},
+    "specialCondition": "discard a large fish from your hand to catch this automatically"
+  },
+  {
+    "id": "f091",
+    "name": "Gloom Orphan",
+    "depth": 3,
+    "value": 5,
+    "difficulty": null,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "CATCH",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MOUNT_TO_PLAYER",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "sequence",
+                  "effects": [
+                    {
+                      "type": "call",
+                      "name": "RESTRICT_CATCH_COLUMN",
+                      "args": [
+                        {
+                          "kind": "effect",
+                          "value": {
+                            "type": "call",
+                            "name": "GET_COLUMN",
+                            "args": [
+                              {
+                                "kind": "ident",
+                                "value": "SELF"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "trigger_binding",
+                      "trigger": "BEFORE_DRAW_REGRET",
+                      "effect": {
+                        "type": "call",
+                        "name": "DRAW_REGRET",
+                        "args": [
+                          {
+                            "kind": "number",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f092",
+    "name": "Goblin Shark",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DISCARD_FISH",
+        "args": [
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "condition",
+            "key": "SIZE",
+            "value": "small"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f093",
+    "name": "Gulper Eel",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {},
+    "specialCondition": "must be caught with exactly two dice"
+  },
+  {
+    "id": "f094",
+    "name": "Hagfish",
+    "depth": 3,
+    "value": 3,
+    "difficulty": 2,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly one die"
+  },
+  {
+    "id": "f095",
+    "name": "Hollow Earth Infant",
+    "depth": 3,
+    "value": 9,
+    "difficulty": 8,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "ALL_OTHER_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "DRAW_REGRET",
+                  "args": [
+                    {
+                      "kind": "number",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "onCatch": {
+        "type": "call",
+        "name": "DISCARD_FISH",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "TOP",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          {
+            "kind": "ident",
+            "value": "ALL_SHOALS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f096",
+    "name": "Human",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f097",
+    "name": "Kelpie",
+    "depth": 3,
+    "value": 8,
+    "difficulty": 6,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "PLAYERS_AT_SEA",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DRAW_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f098",
+    "name": "Kraken",
+    "depth": 3,
+    "value": 9,
+    "difficulty": 7,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "ALL_OTHER_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "DRAW_REGRET",
+                  "args": [
+                    {
+                      "kind": "number",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "specialCondition": "must be caught with exactly three dice"
+  },
+  {
+    "id": "f099",
+    "name": "Lanternfish",
+    "depth": 3,
+    "value": 4,
+    "difficulty": 3,
+    "size": "small",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "PEEK_CARD",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "CARD_BELOW",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "call",
+        "name": "INCREMENT_DICE",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f100",
+    "name": "Magnapinna Squid",
+    "depth": 3,
+    "value": 7,
+    "difficulty": 6,
+    "size": "large",
+    "type": "fair",
+    "abilities": {}
+  },
+  {
+    "id": "f101",
+    "name": "Mass of Eyes",
+    "depth": 3,
+    "value": 7,
+    "difficulty": 4,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "PEEK_FISH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f102",
+    "name": "Mermer",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 5,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "UNTIL_END_OF_TURN",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "ADD_DIFFICULTY",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": -2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "DISCARD_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 5
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 4
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f103",
+    "name": "No Face",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "specialCondition": "reveal a fish \"Two Face\" from your hand to catch this automatically"
+  },
+  {
+    "id": "f104",
+    "name": "Oarfish",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 5,
+    "size": "middling",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "ALL_PLAYERS",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "DISCARD_REGRET",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f105",
+    "name": "Phantom Jellyfish",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 4,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "CHOOSE_DICE",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "FRESH"
+          },
+          {
+            "kind": "number",
+            "value": 1
+          },
+          {
+            "kind": "ident",
+            "value": "REROLL"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f106",
+    "name": "Profound Peddler",
+    "depth": 3,
+    "value": null,
+    "difficulty": null,
+    "size": null,
+    "type": null,
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_SUPPLIES",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_SELF",
+            "args": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f107",
+    "name": "Sea Bishop",
+    "depth": 3,
+    "value": 6,
+    "difficulty": 4,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "ADD_GOLD",
+          "args": [
+            {
+              "kind": "number",
+              "value": 4
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "ALL_OTHER_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "ADD_GOLD",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f108",
+    "name": "Slitmouth",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 4,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "INCREMENT_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f109",
+    "name": "Skitterfin",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 4,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "call",
+        "name": "IF_NOT_CAUGHT",
+        "args": [
+          {
+            "kind": "effect",
+            "value": {
+              "type": "call",
+              "name": "GIVE",
+              "args": [
+                {
+                  "kind": "ident",
+                  "value": "SELF"
+                },
+                {
+                  "kind": "ident",
+                  "value": "PLAYER_ON_LEFT"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f110",
+    "name": "The Plug",
+    "depth": 3,
+    "value": null,
+    "difficulty": null,
+    "size": null,
+    "type": null,
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "MOUNT_TO_TABLE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              },
+              {
+                "kind": "ident",
+                "value": "FACE_UP"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "MODIFIER:PASSIVE",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "trigger_binding",
+                  "trigger": "ON_TURN_START",
+                  "effect": {
+                    "type": "call",
+                    "name": "DISCARD_FISH",
+                    "args": [
+                      {
+                        "kind": "effect",
+                        "value": {
+                          "type": "call",
+                          "name": "TOP_LEFTMOST",
+                          "args": [
+                            {
+                              "kind": "ident",
+                              "value": "BOARD_FISH"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f111",
+    "name": "Pustor",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 3,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "coinflip",
+        "heads": {
+          "type": "call",
+          "name": "ALL_OTHER_PLAYERS",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "DRAW_REGRET",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "tails": {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "f112",
+    "name": "Trauma Leech",
+    "depth": 3,
+    "value": 4,
+    "difficulty": null,
+    "size": "large",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "GIVE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "SELF"
+              },
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "PLAYER_WITH_MOST",
+                  "args": [
+                    {
+                      "kind": "ident",
+                      "value": "REGRET"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "IF_TIED",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "DISCARD_SELF"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f113",
+    "name": "Treasure Chest",
+    "depth": 3,
+    "value": null,
+    "difficulty": 5,
+    "size": "large",
+    "type": "fair",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DISCARD_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_SUPPLIES",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "ADD_GOLD",
+            "args": [
+              {
+                "kind": "number",
+                "value": 8
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_SELF",
+            "args": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f114",
+    "name": "Two Face",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 3,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "call",
+        "name": "DRAW_REGRET",
+        "args": [
+          {
+            "kind": "number",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "specialCondition": "reveal a fish \"No Face\" from your hand to catch this automatically"
+  },
+  {
+    "id": "f115",
+    "name": "Varicolla",
+    "depth": 3,
+    "value": 5,
+    "difficulty": 4,
+    "size": "small",
+    "type": "foul",
+    "abilities": {
+      "onCatch": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "onEaten": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "REFRESH_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DRAW_REGRET",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f116",
+    "name": "Whale of Rocabarraigh",
+    "depth": 3,
+    "value": null,
+    "difficulty": null,
+    "size": null,
+    "type": null,
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "ALL_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "sequence",
+                  "effects": [
+                    {
+                      "type": "call",
+                      "name": "DRAW_REGRET",
+                      "args": [
+                        {
+                          "kind": "number",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "type": "call",
+                      "name": "DISCARD_ITEM",
+                      "args": [
+                        {
+                          "kind": "number",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "DISCARD_SELF",
+            "args": []
+          },
+          {
+            "type": "call",
+            "name": "GIVE_ACTION",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "ACTIVE_PLAYER"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "f117",
+    "name": "Writhing Mass",
+    "depth": 3,
+    "value": 7,
+    "difficulty": 5,
+    "size": "middling",
+    "type": "foul",
+    "abilities": {
+      "onReveal": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "call",
+            "name": "CHOOSE_DICE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "FRESH"
+              },
+              {
+                "kind": "number",
+                "value": 1
+              },
+              {
+                "kind": "ident",
+                "value": "REROLL"
+              }
+            ]
+          },
+          {
+            "type": "call",
+            "name": "ALL_PLAYERS",
+            "args": [
+              {
+                "kind": "effect",
+                "value": {
+                  "type": "call",
+                  "name": "DRAW_REGRET",
+                  "args": [
+                    {
+                      "kind": "number",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,446 @@
+[
+  {
+    "id": "d001",
+    "name": "Crab",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d002",
+    "name": "Eel",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d003",
+    "name": "Fish Head",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d004",
+    "name": "Toe",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d005",
+    "name": "Pinfish",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d006",
+    "name": "Whitebait",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d007",
+    "name": "Ballyhoo",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d008",
+    "name": "Scad",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d009",
+    "name": "Shrimp",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d010",
+    "name": "Finger",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d011",
+    "name": "Moon Jellyfish",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d012",
+    "name": "Ear",
+    "effectOnUse": {
+      "type": "choice",
+      "options": [
+        {
+          "type": "call",
+          "name": "ADD_DIFFICULTY",
+          "args": [
+            {
+              "kind": "number",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "type": "call",
+          "name": "ADD_SHOP_COST",
+          "args": [
+            {
+              "kind": "number",
+              "value": -1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "d013",
+    "name": "Bearer Bond",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -2
+        }
+      ]
+    }
+  },
+  {
+    "id": "d014",
+    "name": "Pearl",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -2
+        }
+      ]
+    }
+  },
+  {
+    "id": "d015",
+    "name": "Tire",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "d016",
+    "name": "Wallet",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "d017",
+    "name": "Doll Head",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "d018",
+    "name": "Locket",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "d019",
+    "name": "Pocket Watch",
+    "effectOnUse": {
+      "type": "call",
+      "name": "ADD_SHOP_COST",
+      "args": [
+        {
+          "kind": "number",
+          "value": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "d020",
+    "name": "Old Boot"
+  },
+  {
+    "id": "d021",
+    "name": "Clump of Seaweed"
+  },
+  {
+    "id": "d022",
+    "name": "Message In A Bottle",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "d023",
+    "name": "Sea Glass",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "d024",
+    "name": "Odd Ring",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DRAW_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "d025",
+    "name": "Syringe",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DRAW_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 2
+        }
+      ]
+    }
+  }
+]

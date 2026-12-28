@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Deep Regrets — Dev Client</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background: #0f1620; color: #e8e8e8; margin: 0; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: #8fa3b8; font-size: 13px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .panel { background: #17212e; border: 1px solid #2a3a4a; border-radius: 8px; padding: 12px; }
+  .panel h2 { font-size: 14px; margin: 0 0 8px; color: #7fd0ff; }
+  button { background: #2a4a6a; color: #fff; border: none; border-radius: 4px; padding: 6px 10px; cursor: pointer; font-size: 13px; margin: 2px; }
+  button:hover { background: #3a5a7a; }
+  button.danger { background: #6a2a2a; }
+  button.danger:hover { background: #7a3a3a; }
+  input[type=number] { width: 50px; background: #0f1620; color: #fff; border: 1px solid #2a3a4a; border-radius: 4px; padding: 4px; }
+  .fish-card { background: #0f1620; border: 1px solid #2a3a4a; border-radius: 6px; padding: 8px; margin: 4px 0; font-size: 13px; }
+  .fish-card .name { font-weight: bold; }
+  .fish-foul { border-left: 3px solid #6a9a4a; }
+  .fish-fair { border-left: 3px solid #4a7a9a; }
+  .shoal-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px; background: #0f1620; border-radius: 6px; }
+  .shoal-row .count { color: #8fa3b8; font-size: 12px; min-width: 90px; }
+  #log { background: #0a0f16; border-radius: 6px; padding: 8px; font-family: monospace; font-size: 12px; height: 220px; overflow-y: auto; white-space: pre-wrap; }
+  .log-error { color: #ff8a8a; }
+  .log-ok { color: #8aff9a; }
+  .stat { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
+  .stat b { color: #fff; }
+</style>
+</head>
+<body>
+
+<h1>🎣 Deep Regrets — Dev Client</h1>
+<div class="sub">
+  Minimalny klient testowy do <code>DevRoom</code>. Nie jest to finalny UI (bez PixiJS/animacji) —
+  służy wyłącznie do klikania przez silnik gry przed zbudowaniem właściwego frontendu.
+</div>
+
+<div class="panel" style="margin-bottom:16px;">
+  <h2>Połączenie</h2>
+  <button id="btnConnect">Dołącz do dev_room (DEBUG — bez kolejności tur)</button>
+  <span id="connStatus" style="margin-left:8px; color:#8fa3b8;">rozłączony</span>
+</div>
+
+<div class="grid">
+  <!-- LEWA KOLUMNA: stan gracza + shoale -->
+  <div>
+    <div class="panel" style="margin-bottom:16px;">
+      <h2>Twój stan</h2>
+      <div class="stat">Lokalizacja: <b id="statLocation">-</b>
+        <span>
+          <button id="btnSea">Morze</button><button id="btnPort">Port</button>
+        </span>
+      </div>
+      <div class="stat">Fishbucks: <b id="statFishbucks">-</b></div>
+      <div class="stat">Kości: <b id="statDice">-</b></div>
+      <button id="btnRefreshDiceDebug">🎲 Refresh kości (debug — DevRoom nie ma fazy Refresh)</button>
+      <div class="stat">Karty Regret (jawne): <b id="statRegret">-</b></div>
+      <div class="stat">Ryby w ręce: <b id="statHandCount">-</b></div>
+      <div class="stat">Zamontowane ryby: <b id="statMounted">-</b></div>
+      <button id="btnScore" style="margin-top:8px;">📊 Policz wynik (debug)</button>
+    </div>
+
+    <div class="panel">
+      <h2>Shoale (Depth I)</h2>
+      <div id="shoals"></div>
+    </div>
+  </div>
+
+  <!-- PRAWA KOLUMNA: ręka + log -->
+  <div>
+    <div class="panel" style="margin-bottom:16px;">
+      <h2>Twoja ręka (prywatna)</h2>
+      <div id="hand"><i style="color:#8fa3b8;">pusto</i></div>
+    </div>
+
+    <div class="panel">
+      <h2>Log</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/colyseus.bundle.js"></script>
+<script>
+let room = null;
+let myHand = [];
+
+const $ = (id) => document.getElementById(id);
+function log(msg, cls) {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  $('log').prepend(line);
+}
+
+$('btnConnect').addEventListener('click', async () => {
+  if (room) return log('Już połączono.');
+  try {
+    const client = new Colyseus.Client(`ws://${location.hostname || 'localhost'}:2567`);
+    room = await client.joinOrCreate('dev_room');
+    $('connStatus').textContent = `połączono (sessionId: ${room.sessionId})`;
+    log('Połączono z dev_room (DEBUG — bez kolejności tur).', 'log-ok');
+    wireRoom(room);
+  } catch (err) {
+    log('Błąd połączenia: ' + err.message, 'log-error');
+  }
+});
+
+function wireRoom(room) {
+  room.onStateChange(renderState);
+
+  room.onMessage('YOUR_HAND', (msg) => {
+    myHand = msg.handFish;
+    renderHand();
+  });
+  room.onMessage('FISH_RESULT', (msg) => {
+    log(`FISH_RESULT: ${msg.outcome}` + (msg.fish ? ` — ${msg.fish.name}` : ''), msg.outcome === 'caught' ? 'log-ok' : '');
+  });
+  room.onMessage('SELL_RESULT', (msg) => {
+    log(`Sprzedano ${msg.fish.name} za ${msg.fishbucksGained} fishbucks` + (msg.mustDrawRegret ? ' (+ Regret)' : ''), 'log-ok');
+  });
+  room.onMessage('OVERFISHING_REGRET_DRAWN', () => {
+    log('⚠️ OVERFISHING — dociągnięto kartę Regret (ostatnia ryba w Shoalu)', 'log-error');
+  });
+  room.onMessage('SCORE_RESULT', (msg) => {
+    log('WYNIK: ' + JSON.stringify(msg, null, 2));
+  });
+  room.onMessage('ERROR', (msg) => {
+    log('BŁĄD: ' + msg.message, 'log-error');
+  });
+}
+
+function renderState(state) {
+  const me = state.players.get(room.sessionId);
+  if (!me) return;
+  $('statLocation').textContent = me.location;
+  $('statFishbucks').textContent = me.fishbucks;
+  $('statRegret').textContent = me.regretCardCount;
+  $('statHandCount').textContent = me.handFishCount;
+  $('statMounted').textContent = me.mountedFish.map(m => `${m.fishName} (x${m.multiplier})`).join(', ') || '—';
+  const diceVals = Array.from(me.devVisibleFreshDice);
+  $('statDice').textContent = diceVals.length ? diceVals.join(', ') : '(brak — kliknij Refresh)';
+
+  const shoalsDiv = $('shoals');
+  shoalsDiv.innerHTML = '';
+  state.shoals.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'shoal-row';
+    row.innerHTML = `
+      <span class="count">Shoal ${i} — Depth ${s.depth} — zostało ${s.remainingCount}</span>
+      <button data-shoal="${i}" ${diceVals.length ? '' : 'disabled'}>🎣 Fish (wszystkimi kośćmi)</button>
+    `;
+    shoalsDiv.appendChild(row);
+  });
+  shoalsDiv.querySelectorAll('button[data-shoal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.shoal);
+      // Debug client: zawsze wskazuje WSZYSTKIE dostępne kości (indeksy realnie
+      // zwalidowane przez silnik) — prostsze niż selektor z index.html, bo to
+      // narzędzie do szybkiego testowania silnika, nie demo UI wyboru kości.
+      const diceIndices = diceVals.map((_, idx) => idx);
+      room.send('FISH_ACTION', { shoalIndex: i, diceIndices });
+    });
+  });
+}
+
+function renderHand() {
+  const handDiv = $('hand');
+  if (myHand.length === 0) {
+    handDiv.innerHTML = '<i style="color:#8fa3b8;">pusto</i>';
+    return;
+  }
+  handDiv.innerHTML = '';
+  myHand.forEach((fish) => {
+    const card = document.createElement('div');
+    card.className = 'fish-card ' + (fish.type === 'foul' ? 'fish-foul' : 'fish-fair');
+    card.innerHTML = `
+      <div class="name">${fish.name} <span style="color:#8fa3b8;">(${fish.size ?? '?'}, ${fish.type ?? '?'}, wartość ${fish.value ?? '?'})</span></div>
+      <button data-action="sell" data-id="${fish.id}">💰 Sprzedaj</button>
+      <button data-action="mount2" data-id="${fish.id}">🏆 Montuj x2</button>
+      <button data-action="mount3" data-id="${fish.id}">🏆 Montuj x3</button>
+      ${fish.size === 'small' ? `<button data-action="cloche" data-id="${fish.id}">🔔 Cloche</button>` : ''}
+    `;
+    handDiv.appendChild(card);
+  });
+  handDiv.querySelectorAll('button[data-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      if (action === 'sell') room.send('SELL_FISH', { fishId: id });
+      if (action === 'mount2') room.send('MOUNT_FISH', { fishId: id, slotIndex: 0 });
+      if (action === 'mount3') room.send('MOUNT_FISH', { fishId: id, slotIndex: 1 });
+      if (action === 'cloche') room.send('MOUNT_ON_CLOCHE', { fishId: id });
+    });
+  });
+}
+
+$('btnSea').addEventListener('click', () => room?.send('DECLARE_LOCATION', { location: 'sea' }));
+$('btnPort').addEventListener('click', () => room?.send('DECLARE_LOCATION', { location: 'port' }));
+$('btnScore').addEventListener('click', () => room?.send('REQUEST_SCORE_DEBUG', {}));
+$('btnRefreshDiceDebug').addEventListener('click', () => room?.send('REFRESH_DICE_DEBUG', {}));
+</script>
+</body>
+</html>

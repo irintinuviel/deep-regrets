@@ -1,0 +1,16 @@
+{
+  "name": "deep-regrets-online",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@deep-regrets/shared",
+    "build:data": "npm run build:data --workspace=@deep-regrets/shared",
+    "test:shared": "npm run test --workspace=@deep-regrets/shared",
+    "test:server": "npm run test --workspace=@deep-regrets/server",
+    "test": "npm run build:shared && npm run test:shared && npm run test:server",
+    "dev:server": "npm run build:shared && npm run dev --workspace=@deep-regrets/server"
+  }
+}

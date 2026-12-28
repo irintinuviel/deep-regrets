@@ -1,0 +1,24 @@
+{
+  "name": "@deep-regrets/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Model danych (Fish/Item/Dink) i parser DSL zdolności dla Deep Regrets Online — pakiet współdzielony między client i server.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc && node scripts/copy-data.js",
+    "build:data": "tsx scripts/build-data.ts",
+    "test": "tsx --test src/parser/__tests__/effectParser.test.ts src/rules/__tests__/itemAbilities.test.ts src/rules/__tests__/specialCases.test.ts src/engine/__tests__/engine.test.ts src/engine/__tests__/port.test.ts src/engine/__tests__/canOfWorms.test.ts src/engine/__tests__/useDink.test.ts src/engine/__tests__/eatFish.test.ts src/engine/__tests__/diceDistribution.test.ts src/engine/__tests__/refresh.test.ts src/engine/__tests__/boardEffects.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "papaparse": "^5.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/papaparse": "^5.3.14",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "xlsx": "^0.18.5"
+  }
+}

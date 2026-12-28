@@ -1,0 +1,925 @@
+[
+  {
+    "id": "i001",
+    "name": "Heart of the Fathoms",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "REVEAL_ALL_FISH",
+      "args": []
+    }
+  },
+  {
+    "id": "i002",
+    "name": "Jar of Leeches",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -4
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "i003",
+    "name": "Mermaid Eyes",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "number",
+          "value": 2
+        },
+        {
+          "kind": "ident",
+          "value": "PEEK"
+        }
+      ]
+    }
+  },
+  {
+    "id": "i004",
+    "name": "Moonshine",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 4
+        },
+        {
+          "kind": "ident",
+          "value": "RANDOM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "i005",
+    "name": "Restless Stone",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "sequence",
+      "effects": [
+        {
+          "type": "call",
+          "name": "REFRESH_DICE",
+          "args": [
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "i006",
+    "name": "Scotch Egg",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "REFRESH_DICE",
+      "args": [
+        {
+          "kind": "number",
+          "value": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "i007",
+    "name": "Sea Monkey's Paw",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "sequence",
+      "effects": [
+        {
+          "type": "call",
+          "name": "REFRESH_DICE",
+          "args": [
+            {
+              "kind": "number",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "i008",
+    "name": "Cloche",
+    "category": "supply",
+    "description": "you may mount a small fish on this card. at the end of the game, if you have the higest regret value, discard it. otherwise, double its value."
+  },
+  {
+    "id": "i009",
+    "name": "Claw Hammer",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "guard",
+      "prefix": "REQ",
+      "key": "LOCATION",
+      "value": "port",
+      "effect": {
+        "type": "call",
+        "name": "RETURN_TO_HAND",
+        "args": [
+          {
+            "kind": "ident",
+            "value": "MOUNTED_FISH"
+          }
+        ]
+      }
+    },
+    "description": "use only at port. return all of your mounted fish to your hand"
+  },
+  {
+    "id": "i010",
+    "name": "Reel of the Infinite",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "condition",
+          "key": "LOCATION",
+          "value": "sea"
+        },
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "MOVE_DEPTH",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "once per day, if you are at sea, you may move your boat down one depth"
+  },
+  {
+    "id": "i011",
+    "name": "Bone Wheel",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "RETAIN_DICE_VALUE",
+      "args": []
+    },
+    "description": "retain unspent points on dice"
+  },
+  {
+    "id": "i012",
+    "name": "Centerpin Wheel",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "MODIFIER:PASSIVE",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "trigger_binding",
+            "trigger": "ON_DRAW_DINK",
+            "effect": {
+              "type": "call",
+              "name": "DRAW_DINK",
+              "args": [
+                {
+                  "kind": "number",
+                  "value": 3
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "description": "when you would draw a dink card as part of fishing action, draw three instead"
+  },
+  {
+    "id": "i013",
+    "name": "Manifold Reel",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "SET_DICE_MAX",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "once per day, you may set any two fresh dice to their highest value"
+  },
+  {
+    "id": "i014",
+    "name": "Reel of Fortune",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "REROLL_DICE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "ANY"
+              },
+              {
+                "kind": "condition",
+                "key": "UNTIL_MIN_VALUE",
+                "value": "2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "Once per day, you may reroll any of your fresh dice until they each have a value greater than one"
+  },
+  {
+    "id": "i015",
+    "name": "Reel of the Deep",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "condition",
+          "key": "LOCATION",
+          "value": "sea"
+        },
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "SET_DEPTH",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "Once per day, if you are at sea, you may place your boat at depth II"
+  },
+  {
+    "id": "i016",
+    "name": "Abyssal Reel",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "SET_DICE_MAX",
+            "args": [
+              {
+                "kind": "number",
+                "value": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "once per day, you may set any three fresh dice to their highest value"
+  },
+  {
+    "id": "i017",
+    "name": "Solid Brass Reel",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "REROLL_DICE",
+            "args": [
+              {
+                "kind": "ident",
+                "value": "ANY"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "once per day, you may reroll any number of your fresh dice"
+  },
+  {
+    "id": "i018",
+    "name": "Stop-Latch",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "SET_DICE_MAX",
+            "args": [
+              {
+                "kind": "number",
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "once per day, you may set any one fresh die to its highest value"
+  },
+  {
+    "id": "i019",
+    "name": "Wood and Brass Reel",
+    "category": "reel",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ONCE_PER_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "REROLL_DICE",
+            "args": [
+              {
+                "kind": "number",
+                "value": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "once per day, you may reroll up to two of your fresh dice"
+  },
+  {
+    "id": "i020",
+    "name": "Lucky Pole",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "FIRST_CATCH_OF_DAY",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "your first fish each day costs -2 difficulty to catch"
+  },
+  {
+    "id": "i021",
+    "name": "Rod of Manchineel",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "FOUL_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "\"foul fish\" cost -1 difficulty to catch"
+  },
+  {
+    "id": "i022",
+    "name": "Narwhal Rod",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "ALL_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "all fish cost -1 difficulty to catch"
+  },
+  {
+    "id": "i023",
+    "name": "Rod of Fortune",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "FAIR_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "\"fair fish\" cost -1 difficulty to catch"
+  },
+  {
+    "id": "i024",
+    "name": "Rod of the Dead",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "IGNORE_ABILITIES",
+      "args": [
+        {
+          "kind": "ident",
+          "value": "REVEAL"
+        },
+        {
+          "kind": "ident",
+          "value": "CATCH"
+        }
+      ]
+    },
+    "description": "you may choose to ignore all on reveal and/or on catch abilities on the fish you reveal and/or catch"
+  },
+  {
+    "id": "i025",
+    "name": "Rod of the Deep",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "PEEK_SHOAL",
+      "args": [
+        {
+          "kind": "number",
+          "value": 2
+        },
+        {
+          "kind": "condition",
+          "key": "PLACEMENT",
+          "value": "reorder"
+        }
+      ]
+    },
+    "description": "when you cast, peek at the top two fish of the shoal and place them back in any order, before revealing the top fish"
+  },
+  {
+    "id": "i026",
+    "name": "Rod of the Infinite",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "PEEK_SHOAL",
+      "args": [
+        {
+          "kind": "number",
+          "value": 3
+        },
+        {
+          "kind": "condition",
+          "key": "PLACEMENT",
+          "value": "reorder"
+        }
+      ]
+    },
+    "description": "when you cast, peek at the top three fish of the shoal and place them back in any order, before revealing the top fish"
+  },
+  {
+    "id": "i027",
+    "name": "Split Bamboo Pole",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "SMALL_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "small fish cost -1 difficulty to catch"
+  },
+  {
+    "id": "i028",
+    "name": "Trolling Rod",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "LARGE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "large fish cost -1 difficulty to catch"
+  },
+  {
+    "id": "i029",
+    "name": "Wood and Brass Rod",
+    "category": "rod",
+    "parsedDescription": {
+      "type": "call",
+      "name": "MIDDLING_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "description": "middling fish cost -1 difficulty to catch"
+  },
+  {
+    "id": "i030",
+    "name": "Can of Worms",
+    "category": "supply",
+    "isStartingPersonalItem": true,
+    "parsedDescription": {
+      "type": "call",
+      "name": "PEEK_SHOAL",
+      "args": [
+        {
+          "kind": "number",
+          "value": 1
+        },
+        {
+          "kind": "condition",
+          "key": "PLACEMENT",
+          "value": "top_or_bottom"
+        }
+      ]
+    },
+    "description": "peek at one fish, put it back on the top or bottom of the shoal"
+  },
+  {
+    "id": "i031",
+    "name": "Lifeboat",
+    "category": "supply",
+    "isStartingPersonalItem": true,
+    "description": "make port from sea"
+  },
+  {
+    "id": "i032",
+    "name": "Absinthe",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 5
+        },
+        {
+          "kind": "ident",
+          "value": "RANDOM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "i033",
+    "name": "Bag of Maggots",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "CHOOSE_FISH",
+      "args": [
+        {
+          "kind": "effect",
+          "value": {
+            "type": "call",
+            "name": "ADD_DIFFICULTY",
+            "args": [
+              {
+                "kind": "number",
+                "value": -2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "i034",
+    "name": "Barbadian Dark Rum",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "i035",
+    "name": "Black Tea",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "i036",
+    "name": "Book of the Deep",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "sequence",
+      "effects": [
+        {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "type": "call",
+          "name": "PEEK_FISH",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    "description": "peek at one row"
+  },
+  {
+    "id": "i037",
+    "name": "Bucket of Chum",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "sequence",
+      "effects": [
+        {
+          "type": "call",
+          "name": "DRAW_REGRET",
+          "args": [
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "type": "call",
+          "name": "CHOOSE_FISH",
+          "args": [
+            {
+              "kind": "effect",
+              "value": {
+                "type": "call",
+                "name": "ADD_DIFFICULTY",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": -999
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "description": "reduce diff to 0"
+  },
+  {
+    "id": "i038",
+    "name": "Cask Ale",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "DISCARD_REGRET",
+      "args": [
+        {
+          "kind": "number",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "i039",
+    "name": "Cullen Skink",
+    "category": "supply",
+    "effectOnUse": {
+      "type": "call",
+      "name": "REFRESH_DICE",
+      "args": [
+        {
+          "kind": "number",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "i040",
+    "name": "Curious Spyglass",
+    "category": "supply",
+    "parsedDescription": {
+      "type": "call",
+      "name": "PEEK_COLUMN",
+      "args": [
+        {
+          "kind": "number",
+          "value": 1
+        }
+      ]
+    },
+    "description": "peek at one column"
+  },
+  {
+    "id": "i041",
+    "name": "Halley's Diving Bell",
+    "category": "supply",
+    "parsedDescription": {
+      "type": "call",
+      "name": "MOVE_DEPTH",
+      "args": [
+        {
+          "kind": "number",
+          "value": -1
+        }
+      ]
+    },
+    "description": "move your boat down one depth"
+  },
+  {
+    "id": "i042",
+    "name": "Diving Lantern",
+    "category": "supply",
+    "parsedDescription": {
+      "type": "call",
+      "name": "REVEAL_SHOAL",
+      "args": [
+        {
+          "kind": "number",
+          "value": 3
+        },
+        {
+          "kind": "condition",
+          "key": "PLACEMENT",
+          "value": "reorder"
+        }
+      ]
+    },
+    "description": "reveal three fish in any order"
+  }
+]
