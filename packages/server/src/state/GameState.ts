@@ -57,6 +57,8 @@ export class ShoalPublicState extends Schema {
 
 export class PlayerPublicState extends Schema {
   @type('string') id = '';
+  /** Imię wpisane przed dołączeniem. */
+  @type('string') name = '';
   /** false, gdy gracz stracił połączenie. Jego miejsce czeka na powrót. */
   @type('boolean') connected = true;
   /** ZGŁOSZONA NOWA MECHANIKA: "każdy gracz ma inny kolor swoich kości,

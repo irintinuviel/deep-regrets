@@ -286,6 +286,17 @@ function flattenStateValue(value: unknown): string {
   return String(value);
 }
 
+type DieColor = PlayerPublicState['dieColor'];
+
+const CHARACTER_NAMES: Record<DieColor, string> = { red: 'Alba', blue: 'Bert', green: 'Enid', yellow: 'Hugo', turquoise: 'Frod' };
+
+/** Klient wstawia imiona do HTML, więc zostają tylko litery, cyfry, spacje i . _ - */
+export function cleanPlayerName(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const allowed = raw.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim();
+  return [...allowed].slice(0, 16).join('').trim();
+}
+
 /**
  * GAME ROOM — pełna gra turowa. Egzekwuje: kolejność tur/fazy dnia
  * (dayPhaseMachine), Port (Buy Items/Buy Tackle Dice/Cycle Market/Make Port
@@ -2011,20 +2022,38 @@ export class GameRoom extends Room<GameStatePublic> {
     });
   }
 
-  onJoin(client: Client) {
+  onJoin(client: Client, options: { name?: unknown; character?: unknown } = {}) {
+    const dieColor = this.pickCharacter(options?.character);
     const engine: PlayerEngineState = createFreshPlayerEngineState(client.sessionId);
     this.internal.set(client.sessionId, { engine });
     this.recordMessages(client);
 
     const pub = new PlayerPublicState();
     pub.id = client.sessionId;
-    pub.dieColor = this.assignPlayerDieColor();
+    pub.dieColor = dieColor;
+    pub.name = cleanPlayerName(options?.name) || CHARACTER_NAMES[dieColor];
     pub.canOfWormsFaceUp = engine.canOfWorms.faceUp;
     pub.devVisibleFreshDice.push(...engine.freshDice.map((d) => d.value));
     pub.devVisibleFreshDiceColors.push(...engine.freshDice.map((d) => (d.kind === 'tackle' ? (d.color ?? 'tackle') : 'player')));
     this.state.players.set(client.sessionId, pub);
+    this.publishLobby();
 
     this.sendYourHand(client, engine);
+  }
+
+  /** Ekran startowy czyta stąd, kto już jest w pokoju i które postacie są zajęte. */
+  private publishLobby() {
+    const players = [...this.state.players.values()].map((p) => ({ name: p.name, character: p.dieColor }));
+    void this.setMetadata({ players });
+  }
+
+  /** Wybrana postać (kolor), a bez wyboru losowa z wolnych. */
+  private pickCharacter(wanted: unknown): DieColor {
+    if (typeof wanted !== 'string' || !Object.hasOwn(CHARACTER_NAMES, wanted)) return this.assignPlayerDieColor();
+    if ([...this.state.players.values()].some((p) => p.dieColor === wanted)) {
+      throw new Error(`${CHARACTER_NAMES[wanted as DieColor]} is already taken. Choose another character.`);
+    }
+    return wanted as DieColor;
   }
 
   /** ZGŁOSZONA NOWA MECHANIKA: "każdy gracz ma inny kolor swoich kości,
@@ -2051,7 +2080,10 @@ export class GameRoom extends Room<GameStatePublic> {
     const pub = this.state.players.get(id);
     if (!this.actor || !data || !pub) {
       this.internal.delete(id);
-      this.state.players.delete(id);
+      if (pub) {
+        this.state.players.delete(id);
+        this.publishLobby();
+      }
       return;
     }
     pub.connected = false;

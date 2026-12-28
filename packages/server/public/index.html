@@ -429,14 +429,12 @@
     box-shadow: none; color: transparent;
   }
   .player-card .row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .player-card .pid { font-family: monospace; font-size: 14px; color: var(--text-dim); }
   /* Rywale: dwie małe karty w rzędzie, własna na całą szerokość. */
   #players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
   #players .player-card { margin: 0; min-width: 0; }
   #players .player-card.own { grid-column: 1 / -1; }
   .player-card:not(.own) { padding: 5px; }
   .player-card:not(.own) .stats { gap: 2px 9px; font-size: 12px; margin-top: 5px; }
-  .player-card:not(.own) .pid { font-size: 12px; }
   .player-card.own .stats { margin-top: 8px; align-items: center; }
   .life-preserver-use { margin: 0; padding: 3px 9px; font-size: 13px; }
   .life-preserver-use.selected { outline: 2px solid var(--gold); }
@@ -822,6 +820,26 @@
   #refreshDiceChoiceOptions { flex-direction: column; }
 
   .lobby-overlay { background: var(--waves), linear-gradient(180deg, #1f7482, var(--sea-dark)); }
+  .lobby-overlay { overflow-y: auto; justify-content: safe center; padding: 16px; box-sizing: border-box; color: var(--paper); }
+  .join-form { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .join-form fieldset { border: 0; padding: 0; margin: 0; }
+  .join-form label, .join-form legend { font-size: 18px; padding: 0 0 6px; }
+  .join-form input[type=text] {
+    width: 260px; max-width: 90vw; padding: 9px 12px; font: inherit; font-size: 20px; text-align: center;
+    background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px;
+  }
+  .character-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .character {
+    width: 168px; padding: 0; overflow: hidden; border: 4px solid var(--ink); border-radius: 10px;
+    background: var(--ink); color: var(--paper); font-size: 15px;
+  }
+  .character img { display: block; width: 100%; height: 188px; object-fit: cover; object-position: left; }
+  .character span { display: block; padding: 6px 4px; }
+  button.character:hover:not(:disabled) { background: var(--ink); border-color: var(--paper); }
+  button.character[aria-pressed=true] { border-color: var(--lime); box-shadow: 0 0 0 3px var(--lime); }
+  button.character[aria-pressed=true] span { background: var(--lime); color: var(--ink); }
+  button.character:disabled img { filter: grayscale(1) brightness(0.45); }
+  .invite-info { font-size: 15px; } .invite-info b { user-select: all; color: var(--lime); font-size: 18px; }
   .lobby-overlay h2 { font-size: clamp(34px, 6vw, 64px); margin: 0; color: var(--paper); text-shadow: 0 4px 0 var(--ink); }
   .day-splash-overlay { background: var(--waves), rgba(9,34,46,0.93); }
   .day-splash-box .day-number { color: var(--lime); font-weight: 400; text-shadow: 0 4px 0 var(--ink); }
@@ -834,13 +852,25 @@
 
 <div id="lobbyOverlay" class="lobby-overlay">
   <h2>Deep Regrets Online</h2>
-  <p style="color:var(--text-dim); max-width:420px;">Join the room. When everyone is ready, one player starts the game.</p>
-  <div>
-    <button class="primary" id="btnJoin">Join game</button>
-    <button class="hidden" id="btnReturn">Return to your game</button>
-    <button class="primary hidden" id="btnStart">Start game</button>
+  <form id="joinForm" class="join-form">
+    <label for="playerNameInput">Your name</label>
+    <input type="text" id="playerNameInput" maxlength="16" autocomplete="nickname" required>
+    <fieldset>
+      <legend>Choose your character</legend>
+      <div id="characterPicker" class="character-picker"></div>
+    </fieldset>
+    <div>
+      <button type="submit" class="primary" id="btnJoin" disabled>Join game</button>
+      <button type="button" class="hidden" id="btnReturn">Return to your game</button>
+    </div>
+  </form>
+  <div id="waitingRoom" class="hidden">
+    <div id="lobbyPlayers" class="character-picker"></div>
+    <p>When everyone has joined, one player starts the game.</p>
+    <button class="primary" id="btnStart">Start game</button>
   </div>
-  <div id="lobbyStatus" style="color:var(--text-dim); font-size:13px;"></div>
+  <div id="inviteInfo" class="invite-info"></div>
+  <div id="lobbyStatus" role="status" style="font-size:16px;"></div>
 </div>
 
 <header>
@@ -1598,7 +1628,7 @@ function showOtherPlayerAutoFishSplash(byPlayerId, fish, kind) {
   enqueueSplash((onDone) => {
     const overlay = $('otherPlayerAutoFishOverlay');
     const verb = kind === 'self_discarded' ? 'lost a fish' : 'caught a fish automatically';
-    $('otherPlayerAutoFishSub').textContent = `${shortId(byPlayerId)} ${verb}`;
+    $('otherPlayerAutoFishSub').textContent = `${playerName(byPlayerId)} ${verb}`;
     const cardDiv = $('otherPlayerAutoFishCard');
     cardDiv.className = 'splash-card fishcard ' + (fish.type === 'foul' ? 'foul' : 'fair');
     cardDiv.innerHTML = `
@@ -1700,7 +1730,7 @@ function showHandTradeSplash(byPlayerId, proofFish, caughtFish, verb) {
   enqueueSplash((onDone) => {
     const overlay = $('handTradeSplashOverlay');
     const isMe = byPlayerId === room.sessionId;
-    $('handTradeSplashTitle').textContent = isMe ? 'AUTOMATIC CATCH' : `${shortId(byPlayerId)} — automatic catch`;
+    $('handTradeSplashTitle').textContent = isMe ? 'AUTOMATIC CATCH' : `${playerName(byPlayerId)} — automatic catch`;
     const proofCard = $('handTradeSplashProofCard');
     proofCard.className = 'splash-card pair fishcard ' + (proofFish.type === 'foul' ? 'foul' : 'fair');
     proofCard.innerHTML = `${renderFishCardArt(proofFish)}<div class="card-bottom-panel"><div class="name" style="font-size:12px;">${proofFish.name}</div></div>`;
@@ -1857,7 +1887,7 @@ function renderTackleDiceActivationModal() {
 /** Blokujący modal REFRESH_DICE (zdolność karty — glosariusz p.28) — gracz
  *  wybiera, KTÓRĄ ze swoich NIEAKTYWNYCH (Spent Pool) kości chce odzyskać.
  *  Wywoływany wielokrotnie (raz na kość), aż `remaining` spadnie do 0. */
-const playerLabel = (id) => (id === room.sessionId ? 'You' : `Player ${shortId(id)}`);
+const playerLabel = (id) => (id === room.sessionId ? 'You' : playerName(id));
 
 /** Wynik końcowy: kolejność, składniki punktów i zwycięzca. */
 function showFinalScores(scores) {
@@ -2083,7 +2113,7 @@ function renderIronCoffinOfferModal() {
   if (!pendingIronCoffinOffer) return;
 
   $('ironCoffinOfferSub').textContent =
-    `${shortId(pendingIronCoffinOffer.fromPlayerId)} offers you 2 hidden Regrets. If you accept, you refresh 1 die.`;
+    `${playerName(pendingIronCoffinOffer.fromPlayerId)} offers you 2 hidden Regrets. If you accept, you refresh 1 die.`;
   $('ironCoffinAccept').onclick = () => room.send('RESOLVE_IRON_COFFIN_OFFER', { accept: true });
   $('ironCoffinDecline').onclick = () => room.send('RESOLVE_IRON_COFFIN_OFFER', { accept: false });
 }
@@ -2129,7 +2159,7 @@ function renderRegretGiveModal(state) {
   if (!pendingRegretGiveChoice) return;
   const count = me()?.regretCardCount ?? 0;
   $('regretGiveSub').textContent =
-    `Choose a Regret to give to ${shortId(pendingRegretGiveChoice.recipientId)}. Remaining: ${pendingRegretGiveChoice.remaining}.`;
+    `Choose a Regret to give to ${playerName(pendingRegretGiveChoice.recipientId)}. Remaining: ${pendingRegretGiveChoice.remaining}.`;
   const optionsDiv = $('regretGiveOptions');
   optionsDiv.innerHTML = Array.from({ length: count }, (_, i) => `<button data-regret-give="${i}">Card #${i + 1}</button>`).join('');
   optionsDiv.querySelectorAll('[data-regret-give]').forEach((btn) => {
@@ -2147,7 +2177,7 @@ function renderRegretTakeModal(state) {
   if (!pendingRegretTakeChoice) return;
   const count = me()?.regretCardCount ?? 0;
   $('regretTakeSub').textContent =
-    `Choose a Regret to give to ${shortId(pendingRegretTakeChoice.takerId)}.`;
+    `Choose a Regret to give to ${playerName(pendingRegretTakeChoice.takerId)}.`;
   const optionsDiv = $('regretTakeOptions');
   optionsDiv.innerHTML = Array.from({ length: count }, (_, i) => `<button data-regret-take="${i}">Card #${i + 1}</button>`).join('');
   optionsDiv.querySelectorAll('[data-regret-take]').forEach((btn) => {
@@ -2244,7 +2274,7 @@ function renderIronCoffinOfferForm(container, state) {
       <span><b>Value ${card.value}</b> — <i>${card.text}</i></span>
     </label>`;
   }).join('');
-  const targetOptions = eligibleTargets.map((t) => `<option value="${t.id}">${shortId(t.id)}</option>`).join('');
+  const targetOptions = eligibleTargets.map((t) => `<option value="${t.id}">${playerName(t.id)}</option>`).join('');
 
   container.innerHTML = `
     <div style="font-size:11px; margin-bottom:4px;">To:</div>
@@ -2482,20 +2512,20 @@ window.addEventListener('resize', fitViewerCards);
 // Powrót do trwającej partii. Karta przeglądarki pamięta swoje miejsce
 // w sessionStorage, a localStorage pozwala wrócić po jej zamknięciu.
 const SEAT_KEY = 'deepRegretsSeat';
-const newClient = () => new Colyseus.Client(`ws://${location.hostname || 'localhost'}:2567`);
+const newClient = () => new Colyseus.Client(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function enterRoom(joined) {
   room = joined;
   log(`Connected, sessionId: ${room.sessionId}`, 'log-ok');
-  $('btnJoin').classList.add('hidden');
-  $('btnReturn').classList.add('hidden');
-  $('btnStart').classList.remove('hidden');
+  $('joinForm').classList.add('hidden');
+  $('waitingRoom').classList.remove('hidden');
   wireRoom(room);
   room.onLeave((code) => { if (code !== 1000 && seatSaved) reloadWhenOnline(); });
 }
 
 let seatSaved = false;
+let returning = false;
 function rememberSeat() {
   if (seatSaved) return;
   seatSaved = true;
@@ -2516,31 +2546,108 @@ async function reloadWhenOnline() {
 async function returnToSeat(storage) {
   const token = storage.getItem(SEAT_KEY);
   if (!token) return;
-  $('btnJoin').disabled = $('btnReturn').disabled = true;
+  returning = true;
+  renderJoinForm();
   $('lobbyStatus').textContent = 'Returning to your game...';
   // Serwer może jeszcze nie wiedzieć, że stare połączenie zniknęło.
   for (let attempt = 0; attempt < 6 && !room; attempt++) {
     if (attempt) await wait(1500);
     try { enterRoom(await newClient().reconnect(token)); } catch (e) { /* kolejna próba */ }
   }
-  $('btnJoin').disabled = $('btnReturn').disabled = false;
+  returning = false;
+  renderJoinForm();
   if (room) return;
   storage.removeItem(SEAT_KEY);
   $('btnReturn').classList.add('hidden');
   $('lobbyStatus').textContent = 'That game is no longer available.';
 }
 
-$('btnJoin').addEventListener('click', async () => {
-  if (room) return;
+// Ekran startowy: imię i postać. Postać wyznacza kolor kości, łódki i karty gracza.
+const CHARACTERS = [['red', 'Alba'], ['blue', 'Bert'], ['green', 'Enid'], ['yellow', 'Hugo'], ['turquoise', 'Frod']];
+const NAME_KEY = 'deepRegretsName';
+let chosenCharacter = null;
+let takenCharacters = {}; // kolor -> imię gracza, który już go ma
+let joining = false;
+
+const characterImage = (color) => `<img src="/assets/player-cards/${color}.jpg" alt="">`;
+
+function renderJoinForm() {
+  if (takenCharacters[chosenCharacter]) chosenCharacter = null;
+  $('characterPicker').innerHTML = CHARACTERS.map(([color, name]) => {
+    const taken = takenCharacters[color];
+    return `<button type="button" class="character" data-character="${color}" aria-pressed="${color === chosenCharacter}" ${taken ? 'disabled' : ''}>
+      ${characterImage(color)}<span>${name}${taken ? `: ${taken}` : ''}</span></button>`;
+  }).join('');
+  $('characterPicker').querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => {
+    chosenCharacter = btn.dataset.character;
+    renderJoinForm();
+    $('characterPicker').querySelector(`[data-character=${chosenCharacter}]`).focus();
+  }));
+  $('btnJoin').disabled = joining || returning || !chosenCharacter || !$('playerNameInput').value.trim();
+  $('btnReturn').disabled = joining || returning;
+}
+
+async function refreshTaken() {
   try {
-    enterRoom(await newClient().joinOrCreate('game_room'));
-  } catch (err) {
-    log('Connection error: ' + err.message, 'log-error');
+    const [open] = await newClient().getAvailableRooms('game_room');
+    const taken = Object.fromEntries((open?.metadata?.players ?? []).map((p) => [p.character, p.name]));
+    if (JSON.stringify(taken) === JSON.stringify(takenCharacters)) return;
+    takenCharacters = taken;
+    renderJoinForm();
+  } catch (e) { /* serwer chwilowo niedostępny */ }
+}
+
+async function pollLobby() {
+  while (!room) {
+    if (!document.hidden) await refreshTaken();
+    await wait(2000);
   }
+}
+
+/** Gospodarz (localhost) widzi adres dla znajomych, pozostali już go znają. */
+async function showInvite() {
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  while (!$('lobbyOverlay').classList.contains('hidden')) {
+    try {
+      const { urls } = await (await fetch('/invite')).json();
+      $('inviteInfo').innerHTML = urls.length
+        ? `Friends on your Tailscale network open: ${urls.map((u) => `<b>${u}</b>`).join(' ')}`
+        : 'Tailscale is not connected. Connect it to play with friends online.';
+    } catch (e) { /* serwer chwilowo niedostępny */ }
+    await wait(5000);
+  }
+}
+
+function renderWaitingRoom(state) {
+  $('lobbyPlayers').innerHTML = [...state.players.entries()].map(([id, p]) =>
+    `<div class="character">${characterImage(p.dieColor)}<span>${p.name}${id === room.sessionId ? ' (you)' : ''}</span></div>`).join('');
+}
+
+$('playerNameInput').value = localStorage.getItem(NAME_KEY) ?? '';
+$('playerNameInput').addEventListener('input', renderJoinForm);
+$('joinForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (room || joining || $('btnJoin').disabled) return;
+  const name = $('playerNameInput').value.trim();
+  localStorage.setItem(NAME_KEY, name);
+  joining = true;
+  renderJoinForm();
+  $('lobbyStatus').textContent = '';
+  try {
+    enterRoom(await newClient().joinOrCreate('game_room', { name, character: chosenCharacter }));
+  } catch (err) {
+    $('lobbyStatus').textContent = err.message || 'Could not join the game. Try again.';
+    await refreshTaken();
+  }
+  joining = false;
+  renderJoinForm();
 });
 $('btnReturn').addEventListener('click', () => returnToSeat(localStorage));
 if (sessionStorage.getItem(SEAT_KEY)) returnToSeat(sessionStorage);
 else if (localStorage.getItem(SEAT_KEY)) $('btnReturn').classList.remove('hidden');
+renderJoinForm();
+pollLobby();
+showInvite();
 $('btnStart').addEventListener('click', () => room?.send('START_GAME', {}));
 
 function wireRoom(room) {
@@ -2734,7 +2841,7 @@ function wireRoom(room) {
   room.onMessage('FISH_RESULT', (msg) => handleFishingOutcomeMessage(msg, false));
   room.onMessage('REVEAL_FISH_RESULT', (msg) => handleFishingOutcomeMessage(msg, true));
   room.onMessage('FISH_GIVEN_TO_YOU', (msg) => {
-    log(`${shortId(msg.fromPlayerId)} gave you a fish: ${msg.fish.name}`, 'log-ok');
+    log(`${playerName(msg.fromPlayerId)} gave you a fish: ${msg.fish.name}`, 'log-ok');
   });
   room.onMessage('RESOLVE_OPPONENT_CHOICE_RESULT', () => {
     log('Fish given away', 'log-ok');
@@ -2797,15 +2904,15 @@ function wireRoom(room) {
   });
   room.onMessage('IRON_COFFIN_OFFER_PENDING', (msg) => {
     pendingIronCoffinOffer = { fromPlayerId: msg.fromPlayerId };
-    log(`Iron Coffin: ${shortId(msg.fromPlayerId)} made you an offer`, 'log-ok');
+    log(`Iron Coffin: ${playerName(msg.fromPlayerId)} made you an offer`, 'log-ok');
     renderIronCoffinOfferModal();
   });
   room.onMessage('IRON_COFFIN_OFFER_RESULT', (msg) => {
     pendingIronCoffinOffer = null;
     if (msg.accepted) {
-      log(`Iron Coffin: ${shortId(msg.toPlayerId)} accepted your offer` + (msg.tradedValues !== undefined ? `, values ${msg.tradedValues.join(', ')}` : ''), 'log-ok');
+      log(`Iron Coffin: ${playerName(msg.toPlayerId)} accepted your offer` + (msg.tradedValues !== undefined ? `, values ${msg.tradedValues.join(', ')}` : ''), 'log-ok');
     } else {
-      log(`Iron Coffin: ${shortId(msg.toPlayerId)} declined your offer`, 'log-error');
+      log(`Iron Coffin: ${playerName(msg.toPlayerId)} declined your offer`, 'log-error');
     }
     renderIronCoffinOfferModal();
     if (room.state) renderState(room.state);
@@ -2825,7 +2932,7 @@ function wireRoom(room) {
     // Sea Monkey (heads) — może przyjść WIELOKROTNIE (kolejka odbiorców),
     // za każdym razem nadpisujemy stan nowym odbiorcą.
     pendingRegretGiveChoice = { recipientId: msg.recipientId, remaining: msg.remaining };
-    log(`Sea Monkey: give a Regret to ${shortId(msg.recipientId)}`, 'log-ok');
+    log(`Sea Monkey: give a Regret to ${playerName(msg.recipientId)}`, 'log-ok');
     if (room.state) renderState(room.state);
   });
   room.onMessage('REGRET_GIVE_CHOICE_DONE', () => {
@@ -2835,7 +2942,7 @@ function wireRoom(room) {
   });
   room.onMessage('PENDING_REGRET_TAKE_CHOICE', (msg) => {
     pendingRegretTakeChoice = { takerId: msg.takerId };
-    log(`Sea Monkey: hand over a Regret to ${shortId(msg.takerId)}`, 'log-error');
+    log(`Sea Monkey: hand over a Regret to ${playerName(msg.takerId)}`, 'log-error');
     if (room.state) renderState(room.state);
   });
   room.onMessage('REGRET_TAKE_CHOICE_DONE', () => {
@@ -3016,7 +3123,7 @@ function wireRoom(room) {
     // showOtherPlayerAutoFishSplash — informuje WSZYSTKICH graczy oprócz
     // tego, u którego się to zdarzyło.
     const verb = msg.kind === 'self_discarded' ? 'lost' : 'automatically caught';
-    log(`${shortId(msg.byPlayerId)} ${verb}: ${msg.fish.name}`, 'log-ok');
+    log(`${playerName(msg.byPlayerId)} ${verb}: ${msg.fish.name}`, 'log-ok');
     showOtherPlayerAutoFishSplash(msg.byPlayerId, msg.fish, msg.kind);
   });
   room.onMessage('REFRESH_DICE_CHOICE_RESULT', (msg) => {
@@ -3067,7 +3174,7 @@ function wireRoom(room) {
   });
   room.onMessage('OVERFISHING_REGRET_DRAWN', () => log('Overfishing: drew a Regret', 'log-error'));
   room.onMessage('HAND_TRADE_CATCH_PERFORMED', (msg) => {
-    log(`${shortId(msg.byPlayerId)}caught ${msg.caughtFish.name} using ${msg.tradedFish.name}`, 'log-ok');
+    log(`${playerName(msg.byPlayerId)} caught ${msg.caughtFish.name} using ${msg.tradedFish.name}`, 'log-ok');
     showHandTradeSplash(msg.byPlayerId, msg.tradedFish, msg.caughtFish, msg.verb);
     myHandTradeOption = null;
   });
@@ -3085,14 +3192,14 @@ function wireRoom(room) {
     showDaySplash(msg);
   });
   room.onMessage('LIFE_PRESERVER_ROLLED', (msg) => {
-    log(`${shortId(msg.winnerId)} rolled highest and gives away the Life Preserver`, 'log-ok');
+    log(`${playerName(msg.winnerId)} rolled highest and gives away the Life Preserver`, 'log-ok');
   });
   room.onMessage('LIFE_PRESERVER_GIVEN', (msg) => {
-    log(`Life Preserver: ${shortId(msg.fromPlayerId)} → ${shortId(msg.toPlayerId)}`, 'log-ok');
+    log(`Life Preserver: ${playerName(msg.fromPlayerId)} → ${playerName(msg.toPlayerId)}`, 'log-ok');
     if (msg.toPlayerId === room.sessionId) showDinkSplash({ id: 'life-preserver', name: 'Life Preserver', description: LIFE_PRESERVER_TEXT }, 'supply');
   });
   room.onMessage('LIFE_PRESERVER_USED', (msg) => {
-    log(`${shortId(msg.playerId)} used the Life Preserver: ${msg.location === 'sea' ? '−2 Difficulty' : '−2$ in a shop'}`, 'log-ok');
+    log(`${playerName(msg.playerId)} used the Life Preserver: ${msg.location === 'sea' ? '−2 Difficulty' : '−2$ in a shop'}`, 'log-ok');
   });
   room.onMessage('SCORE_RESULT', showFinalScores);
   room.onMessage('REGRET_STEAL_PENDING', (msg) => {
@@ -3127,7 +3234,10 @@ function me() {
 
 function renderState(state) {
   if (!me()?.hasLifePreserver) wantsToUseLifePreserver = false;
-  $('lobbyStatus').textContent = `Players in room: ${state.players.size}`;
+  if (state.phase === 'lobby') {
+    $('lobbyStatus').textContent = `Players: ${state.players.size} of 5`;
+    renderWaitingRoom(state);
+  }
   if (state.phase !== 'lobby') {
     $('lobbyOverlay').classList.add('hidden');
     rememberSeat();
@@ -3155,7 +3265,7 @@ function renderState(state) {
   }
 
   if (state.phase.startsWith('action')) {
-    turnBanner.textContent = isMyTurn ? 'YOUR TURN' : `Turn: ${shortId(state.activePlayerId)}`;
+    turnBanner.textContent = isMyTurn ? 'YOUR TURN' : `Turn: ${playerName(state.activePlayerId)}`;
     turnBanner.classList.toggle('mine', isMyTurn);
   } else if (state.phase === 'declaration') {
     turnBanner.textContent = myDeclaredThisPhase
@@ -3170,7 +3280,7 @@ function renderState(state) {
   const inLastToPass = state.phase === 'action.lastToPass';
   let hint = '';
   if (inLastToPass) {
-    hint = `Last turns: ${shortId(state.lastToPassPlayerId)} has ${state.lastToPassRemainingTurns} left`;
+    hint = `Last turns: ${playerName(state.lastToPassPlayerId)} has ${state.lastToPassRemainingTurns} left`;
   }
   const mine = me();
   if (isMyTurn && state.phase.startsWith('action') && mine?.location === 'sea' && mine.devVisibleFreshDice.length === 0) {
@@ -3216,7 +3326,8 @@ function renderState(state) {
   renderSupplies(); // odśwież stan disabled/wybrany przycisków Supply
 }
 
-function shortId(id) { return id ? id.slice(0, 6) : '—'; }
+/** Imię gracza. Serwer usuwa z niego znaki HTML. */
+function playerName(id) { return room?.state?.players?.get(id)?.name || '—'; }
 
 /** Selektor WŁASNYCH kości gracza (p.11 PAY: gracz wskazuje KONKRETNE kości,
  *  nie dowolną liczbę — silnik faktycznie waliduje te indeksy). Klik = toggle. */
@@ -3296,7 +3407,7 @@ function getBaseActionBlockReason(state) {
     if (state.phase === 'lobby') return 'The game has not started yet.';
     return `You can fish only during the action phase.`;
   }
-  if (state.activePlayerId !== room.sessionId) return `Waiting for ${shortId(state.activePlayerId)}.`;
+  if (state.activePlayerId !== room.sessionId) return `Waiting for ${playerName(state.activePlayerId)}.`;
   if (p.location !== 'sea') return 'You are in Port.';
   if (Array.from(p.devVisibleFreshDice).length === 0) return 'You have no active dice.';
   return null;
@@ -4054,7 +4165,7 @@ function renderLifePreserver(state) {
   state.players.forEach((p, id) => {
     if (id === room.sessionId) return;
     const btn = document.createElement('button');
-    btn.textContent = `Give to ${shortId(id)}`;
+    btn.textContent = `Give to ${playerName(id)}`;
     btn.addEventListener('click', () => room.send('GIVE_LIFE_PRESERVER', { toPlayerId: id }));
     choicesDiv.appendChild(btn);
   });
@@ -4721,7 +4832,7 @@ function renderOpponentChoice(state) {
   div.innerHTML = `<div style="font-size:12px; margin-bottom:6px;">Revealed: <b>${pendingOpponentChoice.fish.name}</b></div>`;
   pendingOpponentChoice.optionPlayerIds.forEach((playerId) => {
     const btn = document.createElement('button');
-    btn.textContent = `Give to ${shortId(playerId)}`;
+    btn.textContent = `Give to ${playerName(playerId)}`;
     btn.addEventListener('click', () => {
       room.send('RESOLVE_OPPONENT_CHOICE', { shoalIndex: pendingOpponentChoice.shoalIndex, chosenPlayerId: playerId });
     });
@@ -4821,7 +4932,7 @@ function renderPlayers(state, isMyTurn) {
     card.innerHTML = `
       ${renderPlayerBoard(p, isOwn)}
       <div class="stats">
-        <span><b>${isOwn ? 'You' : 'Player'}</b> <span class="pid">${shortId(id)}</span></span>
+        <span><b>${p.name}</b></span>
         <span style="display:inline-flex; align-items:center; gap:3px;"><span style="display:inline-block; width:30px;">${renderBoat(p.dieColor)}</span> <b>${p.location === 'sea' ? 'Sea' : 'Port'}</b></span>
         <span>Hand: <b>${p.handFishCount}</b></span>
         <span>Regret: <b>${p.regretCardCount}</b> ${madnessLabel(p.regretCardCount)}</span>

@@ -8,7 +8,7 @@
     "build:client-vendor": "node scripts/build-client-vendor.mjs",
     "smoke-test": "node scripts/smoke-test.mjs",
     "build": "tsc",
-    "test": "tsx --test test/DevRoom.test.ts test/GameRoom.test.ts test/GameRoomPort.test.ts test/GameRoomDinksAndWorms.test.ts test/GameRoomItemAbilities.test.ts test/GameRoomEatFishAndDecline.test.ts test/GameRoomFishOwnership.test.ts test/GameRoomPendingDecisions.test.ts test/GameRoomBoardEffects.test.ts src/machines/__tests__/turnOrder.test.ts src/machines/__tests__/dayPhaseMachine.test.ts",
+    "test": "tsx --test test/DevRoom.test.ts test/GameRoom.test.ts test/GameRoomPort.test.ts test/GameRoomDinksAndWorms.test.ts test/GameRoomItemAbilities.test.ts test/GameRoomEatFishAndDecline.test.ts test/GameRoomFishOwnership.test.ts test/GameRoomPendingDecisions.test.ts test/GameRoomBoardEffects.test.ts test/GameRoomReconnect.test.ts test/Lobby.test.ts test/FullGame.test.ts src/machines/__tests__/turnOrder.test.ts src/machines/__tests__/dayPhaseMachine.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
