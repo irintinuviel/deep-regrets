@@ -105,7 +105,7 @@
   .shoal input { margin: 8px 0; }
   .shoal > div, .shoal > button { position: relative; z-index: 2; }
   /* Przyciski pod napisem DEPTH z rewersu, licznik kart na dole. */
-  .shoal { padding-top: 21%; }
+  .shoal { padding-top: 28%; }
   .shoal > .count { position: absolute; left: 0; right: 0; bottom: 8px; }
   .shoal > .count small { display: inline; margin-left: 5px; color: #fff; }
   /* Na wyraźne żądanie: rewers karty Shoala — obraz (jeśli wgrany) LUB
@@ -815,6 +815,37 @@
   .score-table .boat-img { display: inline-block; width: 42px; margin-right: 8px; vertical-align: middle; }
   .score-table .winner td { background: var(--lime); }
   .score-table .lost td { border: 0; padding: 0 8px 8px; font-size: 13px; color: var(--gold); }
+  /* Efekty rozgrywki, patrz fx.js. */
+  #fxLayer { position: fixed; inset: 0; z-index: 2500; pointer-events: none; overflow: hidden; }
+  #fxLayer canvas, #fxRegret, #fxMadness { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fxRegret { opacity: 0; background: radial-gradient(ellipse at center, rgba(150,8,16,0.18) 25%, rgba(150,8,16,0.72) 75%, rgba(70,0,6,0.95)); }
+  #fxMadness { opacity: 0; transition: opacity 1.5s; background: radial-gradient(ellipse at center, transparent 62%, rgba(110,6,22,0.6)); }
+  .fx-float {
+    position: absolute; font-family: 'Alfa Slab One', Georgia, serif; font-size: 27px; white-space: nowrap; color: #fff;
+    text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
+  }
+  .fx-float.bad { color: #ff6b5e; } .fx-float.good { color: #b9ef6a; } .fx-float.gold { color: #ffd350; }
+  .fx-fish { position: absolute; object-fit: cover; border-radius: 14px; box-shadow: 0 10px 26px rgba(0,0,0,0.6); }
+  /* Nad okienkami i ekranem startowym, żeby dźwięk dało się wyłączyć zawsze. */
+  .fx-ring { position: absolute; left: calc(50% - 60vmin); top: calc(50% - 60vmin); width: 120vmin; height: 120vmin; border-radius: 50%; border: 14px solid #bdf3fb; box-sizing: border-box; }
+  .fx-ring.foul { border-color: #a865d8; }
+  .sound-controls { position: fixed; left: 10px; bottom: 10px; z-index: 3100; display: flex; align-items: center; gap: 8px; padding: 5px 9px; background: var(--ink); border-radius: 8px; }
+  .sound-controls button { font-size: 12px; padding: 4px 8px; }
+  #soundVolume { width: 80px; accent-color: var(--lime); }
+  #seaBoardPanel { position: relative; }
+  .sea-bubbles { position: absolute; inset: 24% 0 0; overflow: hidden; pointer-events: none; z-index: 3; }
+  .sea-bubbles i {
+    position: absolute; bottom: -20px; width: var(--size); height: var(--size); border-radius: 50%;
+    border: 2px solid rgba(214,251,255,0.55); animation: bubble-rise var(--time) linear var(--delay) infinite;
+  }
+  @keyframes bubble-rise {
+    0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; }
+    50% { transform: translate(14px, -420px); } 90% { opacity: 0.7; }
+    100% { transform: translate(-8px, -840px); opacity: 0; }
+  }
+  .depth-status .boat-icon { display: inline-block; animation: boat-bob 3s ease-in-out var(--bob, 0s) infinite; }
+  @keyframes boat-bob { 0%, 100% { transform: rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+  @media (prefers-reduced-motion: reduce) { .sea-bubbles { display: none; } .depth-status .boat-icon { animation: none; } }
   .away { background: var(--danger, #b3261e); color: #fff; border-radius: 5px; padding: 1px 7px; font-weight: bold; }
   .refresh-title { font-size: 13px; margin-bottom: 6px; color: var(--text-dim); }
   #refreshDiceChoiceOptions { flex-direction: column; }
@@ -873,6 +904,11 @@
   <div id="lobbyStatus" role="status" style="font-size:16px;"></div>
 </div>
 
+<div class="sound-controls">
+  <button type="button" id="soundToggle">Sound on</button>
+  <input type="range" id="soundVolume" min="0" max="1" step="0.05" aria-label="Volume">
+</div>
+
 <header>
   <h1>DEEP <span>REGRETS</span></h1>
   <div id="dayBanner">
@@ -886,6 +922,7 @@
   <div class="col">
     <div class="panel" id="seaBoardPanel">
       <div id="seaBoard"></div>
+      <div class="sea-bubbles" aria-hidden="true"><i style="left:4%; --size:9px; --time:13s; --delay:-2s"></i><i style="left:13%; --size:6px; --time:17s; --delay:-9s"></i><i style="left:21%; --size:12px; --time:15s; --delay:-5s"></i><i style="left:30%; --size:7px; --time:19s; --delay:-14s"></i><i style="left:38%; --size:10px; --time:12s; --delay:-1s"></i><i style="left:47%; --size:6px; --time:16s; --delay:-11s"></i><i style="left:55%; --size:13px; --time:18s; --delay:-7s"></i><i style="left:63%; --size:8px; --time:14s; --delay:-3s"></i><i style="left:72%; --size:6px; --time:20s; --delay:-16s"></i><i style="left:80%; --size:11px; --time:13s; --delay:-8s"></i><i style="left:88%; --size:7px; --time:17s; --delay:-12s"></i><i style="left:95%; --size:9px; --time:15s; --delay:-6s"></i></div>
     </div>
 
     <div class="panel" id="portPanel">
@@ -1342,6 +1379,7 @@
 </div>
 
 <script src="/vendor/colyseus.bundle.js"></script>
+<script src="/fx.js"></script>
 <script>
 let room = null;
 let myHand = [];
@@ -1627,8 +1665,8 @@ function showPeekFishSplash(fish) {
 function showOtherPlayerAutoFishSplash(byPlayerId, fish, kind) {
   enqueueSplash((onDone) => {
     const overlay = $('otherPlayerAutoFishOverlay');
-    const verb = kind === 'self_discarded' ? 'lost a fish' : 'caught a fish automatically';
-    $('otherPlayerAutoFishSub').textContent = `${playerName(byPlayerId)} ${verb}`;
+    const verb = kind === 'self_discarded' ? `revealed ${fish.name}` : 'caught a fish automatically';
+    $('otherPlayerAutoFishSub').textContent = `${playerLabel(byPlayerId)} ${verb}`;
     const cardDiv = $('otherPlayerAutoFishCard');
     cardDiv.className = 'splash-card fishcard ' + (fish.type === 'foul' ? 'foul' : 'fair');
     cardDiv.innerHTML = `
@@ -1639,6 +1677,7 @@ function showOtherPlayerAutoFishSplash(byPlayerId, fish, kind) {
       </div>
     `;
     showSplashOverlay(overlay, 3500, onDone);
+    Fx.leap(cardDiv, fish);
   });
 }
 
@@ -1669,6 +1708,7 @@ function showAutoCatchSplash(fish, wasMounted) {
       ? 'Caught and mounted.'
       : 'Added to your hand.';
     showSplashOverlay(overlay, null, onDone);
+    Fx.leap(cardDiv, fish);
   });
 }
 
@@ -1744,10 +1784,10 @@ function showHandTradeSplash(byPlayerId, proofFish, caughtFish, verb) {
   });
 }
 
-function showDinkSplash(item, kind) {
+function showDinkSplash(item, kind, duration = 2200) {
   enqueueSplash((onDone) => {
     const overlay = $('dinkSplashOverlay');
-    overlay.querySelector('.day-sub').textContent = kind === 'supply' ? 'NEW SUPPLY' : 'NEW DINK';
+    overlay.querySelector('.day-sub').textContent = `NEW ${kind.toUpperCase()}`;
     $('dinkSplashName').textContent = item.name;
     let effectDesc = null;
     if (item.effectOnUse) {
@@ -1757,11 +1797,11 @@ function showDinkSplash(item, kind) {
     // Na wyraźne żądanie: obraz karty widoczny też na splashu (nie tylko
     // tekst) — ta sama ścieżka co gdzie indziej w UI (dinks/ dla Dinków,
     // items/ dla Zapasów/Rodów/Reeli), z fallbackową ikoną gdyby PNG nie istniał.
-    $('dinkSplashFallbackIcon').textContent = kind === 'supply' ? '' : '';
     const img = $('dinkSplashImg');
     img.style.display = '';
-    img.src = `/assets/${kind === 'supply' ? 'items' : 'dinks'}/${item.id ?? ''}.png`;
-    showSplashOverlay(overlay, 2200, onDone);
+    img.src = `/assets/${kind === 'dink' ? 'dinks' : 'items'}/${item.id ?? ''}.png`;
+    showSplashOverlay(overlay, duration, onDone);
+    Fx.dealCards([$('dinkSplashArt')]);
   });
 }
 
@@ -1803,6 +1843,8 @@ function showFishGrantedItemsSplash(fish, items) {
         </div>`;
     }).join('');
     showSplashOverlay(overlay, null, onDone);
+    Fx.leap(cardDiv, fish);
+    Fx.dealCards(listDiv.children, 800);
   });
 }
 
@@ -1893,6 +1935,7 @@ const playerLabel = (id) => (id === room.sessionId ? 'You' : playerName(id));
 function showFinalScores(scores) {
   const sorted = [...scores].sort((a, b) => a.rank - b.rank);
   const winners = sorted.filter((s) => s.rank === 1);
+  Fx.finale(winners.some((s) => s.playerId === room.sessionId));
   $('finalScoreTitle').textContent = winners.length > 1 ? 'A tie!' : winners[0].playerId === room.sessionId ? 'You win!' : `${playerLabel(winners[0].playerId)} wins!`;
   const lost = (s) => [s.discardedMountedFishName, s.clocheDiscarded && 'the Cloche fish'].filter(Boolean).join(' and ');
   $('finalScoreRows').innerHTML = sorted.map((s) => `
@@ -2725,7 +2768,10 @@ function wireRoom(room) {
 
     if (msg.outcome === 'given_away' && msg.fish && msg.toPlayerId) {
       // Na wyraźne żądanie: animacja "karta leci do gracza".
-      animateFishGivenAway(msg.fish, msg.toPlayerId);
+      if (!Fx.flewRecently()) {
+        Fx.noteFlight();
+        animateFishGivenAway(msg.fish, msg.toPlayerId);
+      }
     }
 
     // Po JAKIMKOLWIEK wyniku na shoalu, którego wierzch znałem z podglądu —
@@ -2763,6 +2809,8 @@ function wireRoom(room) {
       // Peddler (DRAW_SUPPLIES) — JEDEN splash z kartą ryby i WSZYSTKIMI
       // otrzymanymi przedmiotami razem, zamiast osobnego splasha na każdy.
       showFishGrantedItemsSplash(msg.fish, msg.grantedSupplies);
+    } else if (isFromReveal && msg.outcome === 'self_discarded' && msg.fish) {
+      showOtherPlayerAutoFishSplash(room.sessionId, msg.fish, msg.outcome);
     }
     if (msg.outcome === 'self_discarded' && msg.pendingItemDiscardPerPlayer?.[room.sessionId]) {
       // Whale of Rocabarraigh — odkrywający gracz TEŻ dostaje SWÓJ wpis TU
@@ -3014,6 +3062,8 @@ function wireRoom(room) {
     // TACKLE_DICE_ACTIVATION_RESULT, patrz niżej), bo zakup i aktywacja to
     // teraz DWIE oddzielne decyzje gracza (splash + wybór).
     log(`${shopDisplayName(msg.shop)}: kept ${msg.kept.map((c) => c.name).join(', ')}`, 'log-ok');
+    // Zakup bez wyboru (1 $): gracz jeszcze nie widział, co wylosował.
+    if (!pendingShopDraw) msg.kept.forEach((card) => showDinkSplash(card, msg.shop, 6000));
     pendingShopDraw = null;
     renderShopDrawModal();
   });
@@ -3233,6 +3283,8 @@ function me() {
 }
 
 function renderState(state) {
+  // Plansza powstaje od nowa, a łódka ma kołysać się dalej, nie od początku.
+  document.documentElement.style.setProperty('--bob', `-${Math.round(performance.now() % 3000)}ms`);
   if (!me()?.hasLifePreserver) wantsToUseLifePreserver = false;
   if (state.phase === 'lobby') {
     $('lobbyStatus').textContent = `Players: ${state.players.size} of 5`;
@@ -3324,6 +3376,7 @@ function renderState(state) {
   renderHand(); // odśwież stan disabled przycisków na kartach
   renderDinks(); // odśwież stan disabled/wybrany przycisków Dinków
   renderSupplies(); // odśwież stan disabled/wybrany przycisków Supply
+  Fx.onState(state, room.sessionId);
 }
 
 /** Imię gracza. Serwer usuwa z niego znaki HTML. */

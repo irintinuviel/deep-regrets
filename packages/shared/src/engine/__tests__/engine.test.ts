@@ -786,7 +786,7 @@ test('fishing: Hammerhead Shark onCatch DISCARD_FISH — BRAK małej ryby to cic
 });
 
 test('REGRESJA: Tidal Trafficker onReveal — DRAW_SUPPLIES(1) TERAZ faktycznie przyznaje kartę Supply (wcześniej: nic, cicho pomijane)', () => {
-  const fish = byName('Tidal Ttrafficker'); // literówka w CSV projektu, potwierdzone wcześniej w kodzie
+  const fish = byName('Tidal Trafficker');
   const player = freshPlayer('p1');
   player.regretHand = [];
   const shoal = freshShoal([fish]);
@@ -807,7 +807,7 @@ test('REGRESJA: Tidal Trafficker onReveal — DRAW_SUPPLIES(1) TERAZ faktycznie 
   assert.equal(player.ownedSupplies[player.ownedSupplies.length - 1].name, 'Black Tea', 'przyznana karta to wierzch (ostatni element) przekazanej talii');
   assert.equal(supplyDeck.length, 1, 'karta powinna zniknąć z talii po przyznaniu (talia się zmniejsza)');
   assert.equal(shoal.revealed, null, 'DISCARD_SELF powinno usunąć rybę z odkrycia');
-  assert.ok(shoal.graveyard.some((f) => f.name === 'Tidal Ttrafficker'), 'ryba trafia do Graveyardu');
+  assert.ok(shoal.graveyard.some((f) => f.name === 'Tidal Trafficker'), 'ryba trafia do Graveyardu');
   assert.equal(outcome.outcome, 'self_discarded', 'to NIE koncesja — ryba zniknęła zanim doszło do PAY');
   if (outcome.outcome === 'self_discarded') {
     assert.equal(outcome.grantedSupplies?.length, 1, 'wynik powinien zawierać info o przyznanej karcie (do UI)');
@@ -817,7 +817,7 @@ test('REGRESJA: Tidal Trafficker onReveal — DRAW_SUPPLIES(1) TERAZ faktycznie 
 });
 
 test('Tidal Trafficker onReveal: brak przekazanej talii Supply -> DRAW_SUPPLIES po prostu nic nie robi (nie rzuca błędu)', () => {
-  const fish = byName('Tidal Ttrafficker');
+  const fish = byName('Tidal Trafficker');
   const player = freshPlayer('p1');
   const shoal = freshShoal([fish]);
   const suppliesBefore = player.ownedSupplies.length;
