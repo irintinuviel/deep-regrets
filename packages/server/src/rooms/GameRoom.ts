@@ -864,6 +864,7 @@ export class GameRoom extends Room<GameStatePublic> {
           location: p.location,
         });
 
+        this.note(client.sessionId, `eats ${result.fish.name}`);
         pub.handFishCount = p.handFish.length;
         this.syncPlayerDiceSchema(p, pub);
         pub.regretCardCount = p.regretHand.length;
@@ -1188,7 +1189,9 @@ export class GameRoom extends Room<GameStatePublic> {
         this.requireMyTurn(client.sessionId);
         this.requirePort(p);
         this.requireNoPendingDecisions(client.sessionId);
+        const moneyBefore = p.fishbucks;
         const entries = sellFishBatch(p, msg.fishIdsInOrder, this.regretPile);
+        this.note(client.sessionId, `sells ${entries.map((e) => e.fish.name).join(', ')} for ${p.fishbucks - moneyBefore}$`);
 
         pub.fishbucks = p.fishbucks;
         pub.handFishCount = p.handFish.length;
@@ -1206,7 +1209,9 @@ export class GameRoom extends Room<GameStatePublic> {
         this.requireMyTurn(client.sessionId);
         this.requirePort(p);
         this.requireNoPendingDecisions(client.sessionId);
+        const names = msg.mounts.map((m) => p.handFish.find((f) => f.id === m.fishId)?.name);
         mountFishBatch(p, msg.mounts);
+        this.note(client.sessionId, `mounts ${names.join(', ')}`);
         pub.handFishCount = p.handFish.length;
         this.consumeTurn(client.sessionId);
       });
@@ -1218,6 +1223,7 @@ export class GameRoom extends Room<GameStatePublic> {
         this.requireMyTurn(client.sessionId);
         this.requireNoPendingDecisions(client.sessionId);
         mountFishOnCloche(p, msg.fishId);
+        this.note(client.sessionId, `puts ${p.clocheFish?.name} in the Cloche`);
         pub.handFishCount = p.handFish.length;
         pub.ownedSuppliesCount = p.ownedSupplies.length;
         pub.clocheOccupied = true;
@@ -1268,6 +1274,8 @@ export class GameRoom extends Room<GameStatePublic> {
           throw new EngineError('You have already visited this shop today');
         }
 
+        const moneyBefore = p.fishbucks;
+        const noteVisit = (shopName: string) => this.note(client.sessionId, `visits the ${shopName} Shop for ${moneyBefore - p.fishbucks}$`);
         const madnessDiscount = getMadnessTier(p.regretHand.length).portDiscount ?? 0;
         const buy = <T,>(purchase: (discount: number) => T): T => {
           let result!: T;
@@ -1293,6 +1301,7 @@ export class GameRoom extends Room<GameStatePublic> {
           // aktywnych kości), patrz RESOLVE_TACKLE_DICE_ACTIVATION niżej.
           const drawnDice = buy((discount) => initiateTackleDicePurchase(this.tackleMarket!, p, msg.tier, Math.random, discount));
           pub.fishbucks = p.fishbucks;
+          noteVisit('Dice');
           p.shopsVisitedToday.tackleDice = true;
           pub.tackleDiceShopVisitedToday = true;
           this.syncMarketSchema();
@@ -1311,6 +1320,7 @@ export class GameRoom extends Room<GameStatePublic> {
         const shop = msg.shop;
         const result = buy((discount) => initiateDrawKeepPurchase(this.itemMarket!, shop, msg.tier, p, discount));
         pub.fishbucks = p.fishbucks;
+        noteVisit({ rod: 'Rod', reel: 'Reel', supply: 'Supply' }[shop]);
         p.shopsVisitedToday[msg.shop] = true;
         // ZGŁOSZONE ŻĄDANIE: "Sklep z wędkami i sklep z kołowrotkami to
         // mają być oddzielne sklepy" — osobne flagi wizyty, gracz może
@@ -1514,6 +1524,7 @@ export class GameRoom extends Room<GameStatePublic> {
 
         const peeked = peekWithCanOfWorms(p, shoal);
         pub.canOfWormsFaceUp = false;
+        this.note(client.sessionId, 'peeks with the Can of Worms');
         const internal = this.internal.get(client.sessionId)!;
         internal.pendingCanOfWormsPeek = { shoalIndex: msg.shoalIndex, fishId: peeked.id };
         // PRYWATNIE — tylko ten gracz może wiedzieć, co jest na wierzchu.
@@ -1736,6 +1747,7 @@ export class GameRoom extends Room<GameStatePublic> {
     this.onMessage('USE_DINK', (client, msg: { dinkId: string }) => {
       this.withPlayer(client, (p, pub) => {
         this.requireMyTurn(client.sessionId);
+        const dinkName = p.handDinks.find((d) => d.id === msg.dinkId)?.name;
         useStandaloneDink(p, msg.dinkId, this.dinkPile, {
           player: p,
           otherPlayers: this.otherEngineStates(client.sessionId),
@@ -1743,6 +1755,7 @@ export class GameRoom extends Room<GameStatePublic> {
           rng: Math.random,
           location: p.location,
         });
+        this.note(client.sessionId, `uses ${dinkName}`);
         pub.handDinksCount = p.handDinks.length;
         pub.regretCardCount = p.regretHand.length;
       });
@@ -1775,6 +1788,7 @@ export class GameRoom extends Room<GameStatePublic> {
           location: p.location,
           allShoals: this.shoalStates,
         });
+        this.note(client.sessionId, `uses ${result.item.name}`);
         pub.ownedSuppliesCount = p.ownedSupplies.length;
         pub.regretCardCount = p.regretHand.length;
         // Claw Hammer (RETURN_TO_HAND) zmienia handFish/mountedFish — inne
@@ -1876,6 +1890,7 @@ export class GameRoom extends Room<GameStatePublic> {
           throw new EngineError(`"${item.name}" is not supported yet`);
         }
 
+        this.note(client.sessionId, `uses ${item.name}`);
         pub.boatDepth = p.boatDepth;
         this.syncPlayerDiceSchema(p, pub);
         let pendingMaxDiceCount: number | undefined;
@@ -1930,6 +1945,7 @@ export class GameRoom extends Room<GameStatePublic> {
         this.requireMyTurn(client.sessionId);
         this.requireNoPendingDecisions(client.sessionId);
         abandonShip(p);
+        this.note(client.sessionId, 'abandons ship');
         pub.location = p.location;
         pub.boatDepth = p.boatDepth;
         pub.lifeboatFlipped = p.lifeboatFlipped;
@@ -1976,6 +1992,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // bonus NIE jest już przyznawany tutaj, natychmiast (skorygowane:
         // "za samo spasowanie nie ma bonusu"), tylko za faktyczne
         // pominięcia w kolejce tur, wykryte PO przejściu.
+        this.note(client.sessionId, 'passes');
         const prevActiveId = this.state.activePlayerId;
         this.internal.get(client.sessionId)!.equipOpen = false;
         this.actor!.send({ type: 'PLAYER_PASSED', playerId: client.sessionId });
@@ -2913,6 +2930,11 @@ export class GameRoom extends Room<GameStatePublic> {
     const phase = flattenStateValue(this.actor!.getSnapshot().value);
     if (phase === 'declaration' || (phase.startsWith('action') && this.internal.get(playerId)?.equipOpen)) return;
     throw new EngineError('Rods and reels can be equipped only during Declaration');
+  }
+
+  /** Jawny opis ruchu dla wszystkich graczy (panel "What happened"). */
+  private note(playerId: string, text: string) {
+    this.broadcast('ACTIVITY', { playerId, text });
   }
 
   private consumeTurn(playerId: string) {

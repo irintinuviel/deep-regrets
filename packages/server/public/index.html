@@ -166,6 +166,55 @@
   .depth-row-1 { top: 15.9%; height: 26%; }
   .depth-row-2 { top: 43.1%; height: 27%; }
   .depth-row-3 { top: 71.4%; height: 27.2%; }
+  /* Zakładki Sea / Port i ostatni ruch. */
+  .board-tabs { display: flex; align-items: stretch; gap: 10px; margin-bottom: -8px; }
+  .board-tabs button { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 18px; font-size: 16px; min-height: 44px; }
+  .board-tabs button.selected, .board-tabs button.selected:hover { background: var(--lime); }
+  .board-tabs button.my-turn-here:not(.selected) { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .board-tabs .tab-boat { display: inline-block; width: 32px; border-radius: 6px; }
+  .board-tabs .tab-boat.active, .other-boat.active, .port-boat.active { box-shadow: 0 0 0 2px var(--lime), 0 0 10px var(--lime); }
+  #lastActivity { flex: 1; min-width: 0; align-self: center; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #activityList { max-height: 230px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+  .activity-day { margin-top: 6px; color: var(--lime); font-weight: bold; }
+  .activity-name { display: inline-block; padding: 0 7px; border-radius: 5px; color: #fff; font-weight: bold; line-height: 1.4; }
+  /* Łódki innych graczy pod statusem głębokości. */
+  .other-boats { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 6px; }
+  .other-boat, .port-boat { width: 46%; min-width: 34px; padding: 2px; border-radius: 6px; background: rgba(16,28,36,0.85); color: #fff; text-align: center; font-size: 11px; line-height: 1.2; }
+  .other-boat span, .port-boat span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .depth-info-zone { position: absolute; left: 0; top: 0; width: 13%; height: 100%; cursor: help; }
+  .depth-info-zone span { position: absolute; left: 6%; right: 10%; bottom: 3%; padding: 3px 2px; border-radius: 6px; background: rgba(16,28,36,0.85); color: #fff; text-align: center; font-size: 11px; }
+  #portBoats { position: absolute; left: 1%; top: 65%; width: 10.5%; display: flex; flex-wrap: wrap; gap: 5px; }
+  .shop-visit { position: absolute; width: 4.6%; border-radius: 6px; background: rgba(16,28,36,0.85); }
+  .port-day { position: absolute; top: 0; height: 18.8%; width: 6.8%; cursor: help; border-radius: 6px; }
+  .port-day.today { box-shadow: inset 0 0 0 3px var(--lime); }
+  .info-word { cursor: help; }
+  .stats .info-word { text-decoration: underline dotted; text-underline-offset: 3px; }
+  #infoTip {
+    position: fixed; z-index: 2600; max-width: min(440px, 94vw); padding: 12px 16px; pointer-events: none;
+    border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink);
+    font-size: 14px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  #infoTip h3 { margin: 0 0 6px; font: 400 17px/1.2 'Alfa Slab One', Georgia, serif; }
+  #infoTip table { border-collapse: collapse; width: 100%; }
+  #infoTip th { font-size: 12px; text-align: left; padding: 3px 10px 3px 0; }
+  #infoTip td { padding: 4px 10px 4px 0; border-top: 1px solid rgba(16,28,36,0.25); vertical-align: middle; }
+  #infoTip td:first-child, #infoTip th:first-child { padding-left: 8px; }
+  #infoTip tr.now td { background: var(--lime); font-weight: bold; }
+  #infoTip.madness { max-width: min(600px, 96vw); background: #2a0c12; color: #fff; }
+  #infoTip.madness h3 { font-size: 22px; }
+  #infoTip .madness-table { border-collapse: separate; border-spacing: 4px; }
+  #infoTip .madness-table th { padding: 0 4px 2px; text-align: center; vertical-align: bottom; }
+  #infoTip .madness-table th:nth-child(3) { color: #7cc8f2; }
+  #infoTip .madness-table th:nth-child(4) { color: #b4e067; }
+  #infoTip .madness-table td { padding: 6px 10px; border: 0; border-radius: 6px; text-align: center; font: 400 18px/1.2 'Alfa Slab One', Georgia, serif; color: #fff; }
+  #infoTip .madness-table .m-players { min-width: 160px; padding: 4px 6px; background: #5d1019; text-align: left; white-space: nowrap; }
+  .madness-table .m-players svg { width: 26px; height: 26px; margin-right: 4px; vertical-align: middle; }
+  #infoTip .madness-table .m-cards { background: #a3202b; white-space: nowrap; }
+  #infoTip .madness-table .m-fair { background: #17659b; }
+  #infoTip .madness-table .m-foul { background: #2c7a34; }
+  #infoTip .madness-table .m-dice { background: #66695c; }
+  #infoTip .madness-table .m-shops { background: #7a4a12; white-space: nowrap; }
+  #infoTip .madness-table tr.now td { box-shadow: 0 -3px 0 var(--lime), 0 3px 0 var(--lime); }
   .column-blocked { filter: grayscale(70%) brightness(0.5); }
   .depth-row.depth-unavailable .shoals { filter: grayscale(50%) brightness(0.55); }
   /* Wybór Shoala do podglądu: można wskazać każdą głębokość, więc nic nie jest przyciemnione. */
@@ -956,7 +1005,8 @@
 <header>
   <h1>DEEP <span>REGRETS</span></h1>
   <div id="dayBanner">
-    <span class="pill">Day <b id="dayNum">-</b> / 6</span>
+    <span class="pill info-word" tabindex="0" data-info="day"><span id="dayName"></span> Day <b id="dayNum">-</b> / 6</span>
+    <span class="pill info-word" tabindex="0" data-info="madness">Madness: <b id="madnessPill">-</b></span>
     <span class="pill" id="phaseLabel">-</span>
     <span id="turnBanner">-</span>
   </div>
@@ -964,6 +1014,12 @@
 
 <div class="layout">
   <div class="col">
+    <div class="board-tabs">
+      <button type="button" data-board-tab="sea"></button>
+      <button type="button" data-board-tab="port"></button>
+      <div id="lastActivity" aria-live="polite"></div>
+    </div>
+
     <div class="panel" id="seaBoardPanel">
       <div id="seaBoard"></div>
       <div class="sea-bubbles" aria-hidden="true"><i style="left:4%; --size:9px; --time:13s; --delay:-2s"></i><i style="left:13%; --size:6px; --time:17s; --delay:-9s"></i><i style="left:21%; --size:12px; --time:15s; --delay:-5s"></i><i style="left:30%; --size:7px; --time:19s; --delay:-14s"></i><i style="left:38%; --size:10px; --time:12s; --delay:-1s"></i><i style="left:47%; --size:6px; --time:16s; --delay:-11s"></i><i style="left:55%; --size:13px; --time:18s; --delay:-7s"></i><i style="left:63%; --size:8px; --time:14s; --delay:-3s"></i><i style="left:72%; --size:6px; --time:20s; --delay:-16s"></i><i style="left:80%; --size:11px; --time:13s; --delay:-8s"></i><i style="left:88%; --size:7px; --time:17s; --delay:-12s"></i><i style="left:95%; --size:9px; --time:15s; --delay:-6s"></i></div>
@@ -974,6 +1030,8 @@
 
       <div class="port-scroll">
         <div class="port-surface">
+          <div id="portDays"></div>
+          <div id="portBoats"></div>
           <div class="port-shop" id="rodShopButtons"></div>
           <div class="port-deck-count" style="left:14.5%; top:96.4%;">deck: <span id="rodDeckSizeLabel">?</span></div>
           <div class="port-shop" id="reelShopButtons"></div>
@@ -1416,12 +1474,19 @@
       </div>
     </div>
 
+    <div class="panel" id="activityPanel">
+      <h2>What happened</h2>
+      <div id="activityList"></div>
+    </div>
+
     <div class="panel hidden" id="logPanel">
       <h2>Log</h2>
       <div id="log"></div>
     </div>
   </div>
 </div>
+
+<div id="infoTip" role="tooltip" class="hidden"></div>
 
 <script src="/vendor/colyseus.bundle.js"></script>
 <script src="/fx.js"></script>
@@ -2755,6 +2820,7 @@ function wireRoom(room) {
     renderState(room.state);
   });
   room.onStateChange(renderState);
+  room.onMessage('ACTIVITY', addActivity);
   room.onMessage('YOUR_HAND', (msg) => {
     myHand = msg.handFish;
     myDinks = msg.handDinks ?? [];
@@ -3354,6 +3420,10 @@ function renderState(state) {
   }
 
   $('dayNum').textContent = state.day;
+  $('dayName').textContent = DAY_INFO[state.day - 1]?.short ?? '';
+  $('madnessPill').textContent = madnessLabel(me()?.regretCardCount ?? 0);
+  trackActivity(state);
+  renderBoardTabs(state);
   $('phaseLabel').textContent = PHASE_LABELS[state.phase] ?? state.phase;
 
   const isMyTurn = state.activePlayerId === room.sessionId;
@@ -3761,6 +3831,162 @@ function computeEffectiveDifficultyPreview(fish, shoalRevealedDelta) {
   return Math.max(0, fish.difficulty + modifier);
 }
 
+const DEPTH_NUMERALS = ['', 'I', 'II', 'III'];
+let boardTab = 'sea';
+let boardTabKey = '';
+
+/** Zakładka zmienia się sama tylko z początkiem Twojej tury, po zmianie Twojego
+ *  miejsca i na czas wyboru Shoala. Poza tym zostaje ta, którą wybrał gracz. */
+function renderBoardTabs(state) {
+  const mine = me();
+  const myTurn = state.activePlayerId === room.sessionId && state.phase.startsWith('action');
+  const key = `${mine?.location}|${myTurn}`;
+  if (key !== boardTabKey) {
+    const moved = boardTabKey.split('|')[0] !== mine?.location;
+    boardTabKey = key;
+    if (moved || myTurn) boardTab = mine?.location ?? 'sea';
+  }
+  if (getPeekPrompt()) boardTab = 'sea';
+  document.querySelectorAll('[data-board-tab]').forEach((btn) => {
+    const tab = btn.dataset.boardTab;
+    const here = [...state.players.values()].filter((p) => p.location === tab);
+    btn.classList.toggle('selected', boardTab === tab);
+    btn.classList.toggle('my-turn-here', myTurn && mine?.location === tab);
+    btn.setAttribute('aria-pressed', String(boardTab === tab));
+    btn.title = here.length ? here.map((p) => p.name).join(', ') : 'Nobody is here';
+    btn.innerHTML = `${tab === 'sea' ? 'Sea' : 'Port'}${here.map((p) => `<span class="tab-boat${isTurnOf(p, state) ? ' active' : ''}">${renderBoat(p.dieColor)}</span>`).join('')}`;
+  });
+}
+document.querySelectorAll('[data-board-tab]').forEach((btn) => btn.addEventListener('click', () => {
+  boardTab = btn.dataset.boardTab;
+  renderState(room.state);
+}));
+
+const isTurnOf = (p, state) => p.id === state.activePlayerId && state.phase.startsWith('action');
+function boatChip(p, className, state) {
+  return `<div class="${className}${isTurnOf(p, state) ? ' active' : ''}" title="${p.name}${isTurnOf(p, state) ? ': playing now' : ''}">${renderBoat(p.dieColor)}<span>${p.name}</span></div>`;
+}
+
+const SHOP_VISIT_SPOTS = { rod: [12.6, 77.5], reel: [40.4, 77.5], supply: [67.6, 77.5], tackleDice: [67.6, 56] };
+const PORT_DAY_LEFT = [56, 63.1, 69.9, 76.6, 83.4, 90.1];
+/** Kto jest w Porcie, które sklepy dziś odwiedził i jaki jest dzień. */
+function renderPortVisitors(state) {
+  const players = [...state.players.values()];
+  $('portBoats').innerHTML = players.filter((p) => p.location === 'port').map((p) => boatChip(p, 'port-boat', state)).join('');
+  $('portDays').innerHTML = PORT_DAY_LEFT.map((left, i) =>
+    `<div class="port-day${state.day === i + 1 ? ' today' : ''}" style="left:${left}%;" data-info="day" data-day="${i + 1}"></div>`).join('')
+    + Object.entries(SHOP_VISIT_SPOTS).map(([shop, [left, top]]) => players.filter((p) => p[`${shop}ShopVisitedToday`])
+      .map((p, i) => `<div class="shop-visit" style="left:${left}%; top:${top + i * 4.6}%;" title="${p.name} was here today">${renderBoat(p.dieColor)}</div>`).join('')).join('');
+}
+
+// ── Lista ruchów wszystkich graczy ──────────────────────────────────────────
+const activity = []; // { playerId, text } albo { day }
+let activityBefore = null;
+function addActivity(entry) {
+  activity.push(entry);
+  if (activity.length > 40) activity.shift();
+  const html = (e) => {
+    if (e.day) return `<div class="activity-day">${DAY_INFO[e.day - 1]?.name ?? `Day ${e.day}`}</div>`;
+    const p = room.state.players.get(e.playerId);
+    return `<div><span class="activity-name" style="background:${PLAYER_DIE_COLORS[p?.dieColor] ?? '#444'};">${p?.name ?? '?'}</span> ${e.text}</div>`;
+  };
+  $('activityList').innerHTML = [...activity].reverse().map(html).join('');
+  const last = activity.findLast((e) => !e.day);
+  $('lastActivity').innerHTML = last ? html(last) : '';
+}
+
+/** Ruchy widoczne w stanie gry. Resztę (sprzedaż, zakupy, pas) wysyła serwer jako ACTIVITY. */
+function trackActivity(state) {
+  const now = {
+    day: state.day, phase: state.phase, active: state.activePlayerId,
+    shoals: state.shoals.map((s) => s.revealedFishName),
+    players: new Map([...state.players.entries()].map(([id, p]) => [id, {
+      location: p.location, depth: p.boatDepth, fish: p.handFishCount + p.mountedFish.length, dinks: p.handDinksCount,
+      regrets: p.regretCardCount, rod: p.equippedRodName, reel: p.equippedReelName,
+    }])),
+  };
+  const old = activityBefore;
+  activityBefore = now;
+  if (!old || now.phase === 'lobby') return;
+  if (now.day !== old.day || old.phase === 'lobby') addActivity({ day: now.day });
+  now.shoals.forEach((name, i) => {
+    if (name && name !== old.shoals[i]) addActivity({ playerId: old.active, text: `reveals ${name} at Depth ${DEPTH_NUMERALS[state.shoals[i].depth]}` });
+  });
+  const gone = now.day === old.day ? old.shoals.filter((name, i) => name && name !== now.shoals[i]) : [];
+  for (const [id, p] of now.players) {
+    const was = old.players.get(id);
+    if (!was) continue;
+    const add = (text) => addActivity({ playerId: id, text });
+    if (p.location !== was.location) add(p.location === 'port' ? 'goes to Port' : 'goes to Sea');
+    else if (p.location === 'sea' && p.depth !== was.depth) add(`moves to Depth ${DEPTH_NUMERALS[p.depth]}`);
+    if (p.rod && p.rod !== was.rod) add(`equips ${p.rod}`);
+    if (p.reel && p.reel !== was.reel) add(`equips ${p.reel}`);
+    if (p.fish > was.fish) add(`catches ${gone.shift() ?? 'a fish'}`);
+    if (p.dinks > was.dinks) add(p.dinks - was.dinks === 1 ? 'takes a Dink' : `takes ${p.dinks - was.dinks} Dinks`);
+    const regrets = p.regrets - was.regrets;
+    if (regrets) add(`${regrets > 0 ? 'draws' : 'loses'} ${Math.abs(regrets)} Regret`);
+  }
+}
+
+// ── Podpowiedzi po najechaniu ───────────────────────────────────────────────
+const DAY_INFO = [
+  { name: 'Monday', short: 'Mon', text: 'No bonus. Everyone starts at Sea, at Depth I.' },
+  { name: 'Tuesday', short: 'Tue', text: 'No bonus. The first day you can go to Port.' },
+  { name: 'Wednesday', short: 'Wed', text: 'All players flip their Can of Worms face-up.' },
+  { name: 'Thursday', short: 'Thu', text: 'Pay day: all players gain 3$.' },
+  { name: 'Friday', short: 'Fri', text: 'All players flip their Can of Worms face-up.' },
+  { name: 'Saturday', short: 'Sat', text: 'All players take 1 orange die. If there are not enough, 1 green, then 1 blue. Last day of the game.' },
+];
+// [od, do, Fair, Foul, Max Dice, zniżka]: ta sama tabela co MADNESS_TABLE na serwerze.
+const MADNESS_ROWS = [[0, 0], [1, 3], [4, 6], [7, 9], [10, 12], [13, Infinity]];
+const DIFFICULTY_BY_DEPTH = { 1: ['0–2', '1–3', '2–4'], 2: ['1–3', '2–4', '3–5'], 3: ['2–4', '3–5', '4+'] };
+
+const INFO_TIPS = {
+  day: (el) => {
+    const only = Number(el.dataset.day);
+    if (only) return `<h3>${DAY_INFO[only - 1].name}</h3>${DAY_INFO[only - 1].text}`;
+    return `<h3>The week</h3><table>${DAY_INFO.map((d, i) => `<tr class="${room?.state?.day === i + 1 ? 'now' : ''}"><td>${d.short}</td><td>${d.text}</td></tr>`).join('')}</table>`;
+  },
+  madness: (el) => {
+    const players = [...(room?.state?.players?.values() ?? [])];
+    const cards = (players.find((p) => p.id === el.dataset.player) ?? me())?.regretCardCount ?? 0;
+    const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '=');
+    return `<h3>Ocean Madness</h3><table class="madness-table"><tr><th></th><th>Regret cards</th><th>Fair value</th><th>Foul value</th><th>Max dice</th><th>Shops</th></tr>${MADNESS_ROWS.map(([from, to]) => {
+      const inRow = (n) => n >= from && n <= to;
+      const discount = getPortDiscountForRegretCount(from);
+      const eyes = players.filter((p) => inRow(p.regretCardCount)).map((p) => renderMadnessCube(p.dieColor)).join('');
+      return `<tr class="${inRow(cards) ? 'now' : ''}"><td class="m-players">${eyes}</td><td class="m-cards">${to === Infinity ? `${from}+` : from === to ? from : `${from}–${to}`}</td><td class="m-fair">${signed(valueAfterMadness(10, 'fair', from) - 10)}</td><td class="m-foul">${signed(valueAfterMadness(10, 'foul', from) - 10)}</td><td class="m-dice">${getMaxDiceForRegretCount(from)}</td><td class="m-shops">${discount ? `−${discount}$` : '='}</td></tr>`;
+    }).join('')}</table>`;
+  },
+  depth: (el) => `<h3>Fish difficulty</h3><table><tr><th>Depth</th><th>Small</th><th>Middling</th><th>Large</th></tr>${[1, 2, 3].map((d) =>
+    `<tr class="${Number(el.dataset.depth) === d ? 'now' : ''}"><td>${DEPTH_NUMERALS[d]}</td>${DIFFICULTY_BY_DEPTH[d].map((r) => `<td>${r}</td>`).join('')}</tr>`).join('')}</table>`,
+};
+let infoKey = '';
+function showInfoTip(target) {
+  const el = target?.closest?.('[data-info]');
+  const tip = $('infoTip');
+  const key = el ? `${el.dataset.info}|${el.dataset.day ?? el.dataset.depth ?? el.dataset.player ?? ''}` : '';
+  if (key === infoKey) return;
+  infoKey = key;
+  tip.classList.toggle('hidden', !el);
+  if (!el) return;
+  tip.innerHTML = INFO_TIPS[el.dataset.info](el);
+  tip.classList.toggle('madness', el.dataset.info === 'madness');
+  const at = el.getBoundingClientRect();
+  const { width, height } = tip.getBoundingClientRect();
+  const beside = el.dataset.info === 'depth';
+  const left = beside ? at.right + 8 : at.left + at.width / 2 - width / 2;
+  const below = at.bottom + 10;
+  const top = beside ? at.top : below + height > innerHeight ? at.top - height - 10 : below;
+  tip.style.left = `${Math.max(8, Math.min(left, innerWidth - width - 8))}px`;
+  tip.style.top = `${Math.max(8, Math.min(top, innerHeight - height - 8))}px`;
+}
+document.addEventListener('pointermove', (ev) => showInfoTip(ev.target));
+document.addEventListener('pointerdown', (ev) => showInfoTip(ev.target));
+document.addEventListener('focusin', (ev) => { if (ev.target.matches(':focus-visible')) showInfoTip(ev.target); });
+document.addEventListener('focusout', () => showInfoTip(null));
+document.addEventListener('scroll', () => showInfoTip(null), true);
+
 function renderSeaBoard(state) {
   const board = $('seaBoard');
   board.innerHTML = '';
@@ -3770,8 +3996,7 @@ function renderSeaBoard(state) {
   // dlatego, że jest gdzie indziej — myląco sugerowało, że coś jest nie tak.
   // Panel Portu już miał ten wzorzec (przygaszenie, nie pełne ukrycie —
   // gracz na morzu wciąż chce widzieć np. rynek), zastosowany tu symetrycznie.
-  const myLocForPanel = me();
-  $('seaBoardPanel').classList.toggle('hidden', myLocForPanel?.location === 'port');
+  $('seaBoardPanel').classList.toggle('hidden', boardTab === 'port');
 
   const revealBlockReason = getRevealBlockReason(state);
   const peekPrompt = getPeekPrompt();
@@ -3813,12 +4038,15 @@ function renderSeaBoard(state) {
   // DOKŁADNIE JEDNĄ kość (ten sam globalny selectedDiceIndices co przy
   // Fish/Decline) — to WSKAZANA kość zostaje wydana.
   const canMoveBoatDown = canActNow && !hasUnresolvedReveal && selectedDiceIndices.length === 1;
+  const atSea = myLoc?.location === 'sea';
   const depthRows = { 1: null, 2: null, 3: null };
   for (const d of [1, 2, 3]) {
     const row = document.createElement('div');
     row.className = 'depth-row depth-row-' + d;
     let statusHtml = '';
-    if (d === myBoatDepth) {
+    if (!atSea) {
+      // W Porcie plansza morza jest tylko podglądem.
+    } else if (d === myBoatDepth) {
       statusHtml = `<span class="depth-status"><span class="boat-icon">${renderBoat(me()?.dieColor)}</span>Your boat</span>`;
     } else if (d === myBoatDepth + 1) {
       // ZGŁOSZONY BŁĄD: TEN rząd (dostępna, prawidłowa akcja) nie powinien
@@ -3835,8 +4063,10 @@ function renderSeaBoard(state) {
     } else {
       statusHtml = '<span class="depth-status" title="You can fish at your Depth and at every Depth above it">Open</span>';
     }
-    row.innerHTML = `<div class="depth-label">${statusHtml}</div>`;
-    if (d > myBoatDepth + 1) {
+    const others = [...state.players.values()].filter((p) => p.id !== room.sessionId && p.location === 'sea' && p.boatDepth === d);
+    row.innerHTML = `<div class="depth-info-zone" tabindex="0" data-info="depth" data-depth="${d}" aria-label="Fish difficulty at Depth ${DEPTH_NUMERALS[d]}"><span>Difficulty ?</span></div>
+      <div class="depth-label" data-info="depth" data-depth="${d}">${statusHtml}${others.length ? `<div class="other-boats">${others.map((p) => boatChip(p, 'other-boat', state)).join('')}</div>` : ''}</div>`;
+    if (atSea && d > myBoatDepth + 1) {
       row.classList.add('depth-unavailable');
     }
     const container = document.createElement('div');
@@ -4097,7 +4327,8 @@ const DEFAULT_COST_BY_CATEGORY = { rod: 4, reel: 3, supply: 2 };
 
 function renderPort(state) {
   const me = state.players.get(room.sessionId);
-  $('portPanel').classList.toggle('hidden', me?.location !== 'port');
+  $('portPanel').classList.toggle('hidden', boardTab !== 'port');
+  renderPortVisitors(state);
 
   const canBuyPort = canDoPortAction(state);
   const hasPending = !!pendingShopDraw || !!pendingOpponentChoice || !!canOfWormsPeekResult || !!pendingEatChoice
@@ -5008,7 +5239,7 @@ function renderPlayers(state, isMyTurn) {
         <span><b>${p.name}</b></span>
         <span style="display:inline-flex; align-items:center; gap:3px;"><span style="display:inline-block; width:30px;">${renderBoat(p.dieColor)}</span> <b>${p.location === 'sea' ? 'Sea' : 'Port'}</b></span>
         <span>Hand: <b>${p.handFishCount}</b></span>
-        <span>Regret: <b>${p.regretCardCount}</b> ${madnessLabel(p.regretCardCount)}</span>
+        <span class="info-word" data-info="madness" data-player="${id}">Regret: <b>${p.regretCardCount}</b> ${madnessLabel(p.regretCardCount)}</span>
         ${id === state.firstPlayerId ? '<span>First player</span>' : ''}
         ${p.connected ? '' : '<span class="away">Disconnected</span>'}
         ${!p.hasLifePreserver ? '' : isOwn
@@ -5768,6 +5999,13 @@ function renderShoalBackArt(depth, size) {
 const PLAYER_DIE_COLORS = {
   red: '#a4213a', blue: '#2a5a9a', green: '#2a7a4a', yellow: '#c9a032', turquoise: '#1a8a8a',
 };
+
+/** Kostka Madness gracza: białe oko na kwadracie w jego kolorze. */
+function renderMadnessCube(colorKey) {
+  const color = PLAYER_DIE_COLORS[colorKey] ?? PLAYER_DIE_COLORS.red;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1.5" y="1.5" width="37" height="37" rx="5" fill="${color}" stroke="#0b1117" stroke-width="2"/>
+    <path d="M4.500 20Q7 19 9 15.500C13 9 27 9 31 15.500Q33 19 35.500 20Q33 21 31 24.500C27 31 13 31 9 24.500Q7 21 4.500 20Z" fill="#fff"/><ellipse cx="20" cy="20" rx="4.200" ry="6.200" fill="none" stroke="${color}" stroke-width="3.200" transform="rotate(12 20 20)"/></svg>`;
+}
 
 /** Łódka gracza w kolorze jego kości: /assets/boats/{dieColor}.png (320x212),
  *  wycięta ze zdjęcia drewnianego pionka. */
