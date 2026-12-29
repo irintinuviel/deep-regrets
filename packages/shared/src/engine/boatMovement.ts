@@ -11,7 +11,7 @@ import { EngineError } from './errors';
  * przesunąć łódkę (osobna, WOLNA akcja — nie konsumuje tury, analogicznie
  * do Reveal/Eat/Peek — p.10), a DOPIERO POTEM Reveal/Fish jest w ogóle
  * dostępny na tej głębokości (patrz GameRoom.ts: REVEAL_FISH/FISH_ACTION
- * teraz odrzucają próbę, jeśli `shoal.depth !== player.boatDepth`).
+ * teraz odrzucają próbę, jeśli `shoal.depth > player.boatDepth`).
  *
  * ZGŁOSZONY BŁĄD (skorygowane): wcześniejsza wersja auto-wybierała
  * NAJNIŻSZĄ wartościowo kość bez pytania gracza — "żeby zejść głębiej

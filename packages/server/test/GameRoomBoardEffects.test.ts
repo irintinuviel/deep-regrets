@@ -495,3 +495,52 @@ test('Refresh 2 dice: dwie różne kości i jeden wspólny rzut', () => withGame
   await g.send(g.me, 'RESOLVE_FRESH_DICE_REROLL_CHOICE', { freshIndices: [0, 1] });
   assert.equal(g.engine.freshDice.filter((d: any) => d.value <= 3).length, 2);
 }));
+
+test('Sprzęt: ostatni deklarujący morze może go założyć do swojej pierwszej akcji', () => withGame(async (g) => {
+  g.engine.ownedReels = [REEL_DEEP];
+  g.room.internal.get(g.me.sessionId).equipOpen = true;
+  await g.send(g.me, 'EQUIP_REEL', { itemId: REEL_DEEP.id });
+  assert.equal(g.room.state.players.get(g.me.sessionId).equippedReelName, 'Reel of the Deep');
+  await g.send(g.me, 'USE_ITEM_ABILITY', { itemId: REEL_DEEP.id });
+  assert.equal(g.engine.boatDepth, 2);
+  await g.send(g.me, 'EQUIP_REEL', { itemId: REEL_DEEP.id });
+  assert.match(g.last(g.me, 'ERROR').message, /Declaration/);
+  assert.equal(g.engine.equippedReel.id, REEL_DEEP.id);
+}));
+
+for (const rod of [undefined, 'Rod of the Deep']) {
+  test(`Siren (${rod ?? 'bez wędki'}): pyta tylko graczy na morzu poza Głębokością II`, () => withGame(async (g) => {
+    if (rod) g.engine.equippedRod = gear(rod);
+    g.engine.boatDepth = 2;
+    g.room.shoalStates[3].hidden.push(card('Siren'));
+    await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 3 });
+    if (rod) await g.send(g.me, 'RESOLVE_SHOAL_REORDER_CHOICE', { newOrderIds: g.last(g.me, 'REVEAL_FISH_RESULT').peekedFish.map((f: any) => f.id) });
+    assert.equal(g.last(g.me, 'PENDING_SIREN_CHOICE'), undefined);
+    assert.ok(g.last(g.other, 'PENDING_SIREN_CHOICE'));
+    const other = g.room.internal.get(g.other.sessionId).engine;
+    const before = other.regretHand.length;
+    await g.send(g.other, 'RESOLVE_SIREN_CHOICE', { accept: true });
+    assert.equal(other.boatDepth, 2);
+    assert.equal(other.regretHand.length, before + 1);
+  }));
+}
+
+test('Trofeum: stan gry niesie wartość i typ, a okno na sprzęt zamyka pierwsza akcja', () => withGame(async (g) => {
+  const pub = g.room.state.players.get(g.me.sessionId);
+  g.engine.mountedFish = [{ fish: { ...plain('t1'), value: 4, type: 'foul' }, slotId: 'mount_x3', multiplier: 3 }];
+  g.engine.ownedReels = [REEL_DEEP];
+  g.room.internal.get(g.me.sessionId).equipOpen = true;
+  await g.send(g.me, 'EQUIP_REEL', { itemId: REEL_DEEP.id });
+  assert.deepEqual([pub.mountedFish[0].value, pub.mountedFish[0].type, pub.equipOpen], [4, 'foul', true]);
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  assert.equal(pub.equipOpen, false);
+}));
+
+test('Siren odkryta z Głębokości III pyta też odkrywającego', () => withGame(async (g) => {
+  g.engine.boatDepth = 3;
+  g.room.shoalStates[3].hidden.push(card('Siren'));
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 3 });
+  assert.ok(g.last(g.me, 'PENDING_SIREN_CHOICE'));
+  await g.send(g.me, 'RESOLVE_SIREN_CHOICE', { accept: true });
+  assert.equal(g.engine.boatDepth, 2);
+}));

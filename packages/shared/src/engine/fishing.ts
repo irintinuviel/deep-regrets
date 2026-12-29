@@ -211,13 +211,9 @@ export function revealFish(params: RevealFishParams): FishingResult {
 function revealFishInner(params: RevealFishParams, onPeek: (fish: FishCard) => void): FishingOutcome {
   const { shoal, player, rng, location } = params;
 
-  // ZGŁOSZONY BŁĄD: "nie powinno być możliwości odkrywania i łowienia ryb
-  // na głębokości, na której [łódka] nie jest" — DROP SINKERS (p.11) jest
-  // teraz WARUNKIEM WSTĘPNYM dla samego REVEAL, nie tylko dla PAY. Żeby
-  // przejść na głębszy Shoal, gracz MUSI najpierw wykonać osobną, jawną
-  // akcję (moveBoatDown, boatMovement.ts) — kość dowolnej wartości za
-  // każdy poziom głębokości.
-  if (shoal.depth !== player.boatDepth) {
+  // Łowi się na głębokości łódki i na każdej płytszej (CAST, p.10-11).
+  // Głębiej trzeba najpierw zejść osobną akcją (moveBoatDown).
+  if (shoal.depth > player.boatDepth) {
     throw new EngineError(
       `This shoal is at Depth ${shoal.depth}. Your boat is at Depth ${player.boatDepth}`,
     );
@@ -559,7 +555,7 @@ function executeHandTradeCatchInner(params: HandTradeCatchParams, onPeek: (fish:
   if (!fish) {
     throw new EngineError('This shoal has no revealed fish');
   }
-  if (shoal.depth !== player.boatDepth) {
+  if (shoal.depth > player.boatDepth) {
     throw new EngineError(`This fish is at Depth ${fish.depth}. Your boat is at Depth ${player.boatDepth}`);
   }
   requireAllowedColumn(player, params.shoalIndex);
@@ -623,10 +619,10 @@ function payOrDeclineInner(params: PayOrDeclineParams, onPeek: (fish: FishCard) 
   // OSOBNA, jawna akcja gracza (moveBoatDown, boatMovement.ts), którą
   // trzeba wykonać PRZED próbą Reveal/Fish na danej głębokości (patrz
   // GameRoom.ts: REVEAL_FISH/FISH_ACTION odrzucają próbę, jeśli
-  // `shoal.depth !== player.boatDepth`). To tu jest tylko OSTATNIA linia
+  // `shoal.depth > player.boatDepth`). To tu jest tylko OSTATNIA linia
   // obrony (silnik nigdy nie ufa ślepo wywołującemu) — w normalnym
   // przepływie serwera ten warunek nigdy nie powinien się nie zgadzać.
-  if (shoal.depth !== player.boatDepth) {
+  if (shoal.depth > player.boatDepth) {
     throw new EngineError(
       `This fish is at Depth ${fish.depth}. Your boat is at Depth ${player.boatDepth}`,
     );

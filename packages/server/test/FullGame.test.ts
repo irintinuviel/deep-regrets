@@ -23,7 +23,7 @@ function turnMove(room: any, id: string): [string, any] {
   const mine = d.revealedShoalIndexThisTurn;
   if (p.location === 'sea') {
     const column = (i: number) => p.fishingColumn === undefined || i % 3 === p.fishingColumn;
-    for (const i of range(9).filter((x) => room.shoalStates[x].depth === p.boatDepth && column(x))) {
+    for (const i of range(9).filter((x) => room.shoalStates[x].depth <= p.boatDepth && column(x))) {
       const s = room.shoalStates[i];
       if (s.revealed && (mine === undefined || mine === i) && p.freshDice.length) {
         const all = range(p.freshDice.length);

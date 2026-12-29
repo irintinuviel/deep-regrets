@@ -224,6 +224,9 @@ interface InternalPlayer {
    *  KAŻDEGO kwalifikującego się gracza naraz (na morzu, nie na Głębokości
    *  2), nie tylko odkrywającego. */
   pendingSirenChoice?: boolean;
+  /** Gracz wypłynął w morze i może jeszcze dobrać sprzęt: do swojej pierwszej
+   *  akcji dnia, także gdy ostatnia deklaracja już zaczęła fazę akcji. */
+  equipOpen?: boolean;
   /** Sea Monkey (heads) — KOLEJKA odbiorców, którym łowiący musi jeszcze
    *  dać po 1 karcie Regret (jeden na raz — ta sama, kurcząca się ręka). */
   pendingRegretGiveQueue?: string[];
@@ -314,6 +317,8 @@ export function cleanPlayerName(raw: unknown): string {
  *   poprawnie przy nieudanym połowie, ale ich efekty nie są jeszcze
  *   wykonywane przez gracza na żądanie).
  */
+const isAtMax = (d: EngineDie) => d.value >= (d.faces ? Math.max(...d.faces) : d.maxValue);
+
 export class GameRoom extends Room<GameStatePublic> {
   maxClients = 5;
 
@@ -442,6 +447,7 @@ export class GameRoom extends Room<GameStatePublic> {
           });
         }
 
+        this.internal.get(client.sessionId)!.equipOpen = msg.location === 'sea';
         this.actor!.send({ type: 'DECLARE_INTENT', playerId: client.sessionId, location: msg.location });
         // ZGŁOSZONY BŁĄD ("chociaż wszyscy zadeklarowali mam cały czas:
         // czekasz na pozostałych graczy... jako drugi gracz nie mogę
@@ -479,9 +485,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // nie osobny wyjątek. Rod/Reel kupione w Porcie NIE wygasają, dopóki
         // nie zostaną wyekwipowane (patrz dayStart.ts) — więc equip
         // następnego dnia w Declaration działa bez żadnych dodatkowych zasad.
-        if (flattenStateValue(this.actor!.getSnapshot().value) !== 'declaration') {
-          throw new EngineError('Rods and reels can be equipped only during Declaration');
-        }
+        this.requireCanEquip(client.sessionId);
         // ZGŁOSZONY BŁĄD: kliknięcie DRUGI RAZ na już wyekwipowany Rod
         // powinno go ODCZEPIĆ (toggle), nie rzucać błędem/no-op. W FAZIE
         // Declaration wybór MOŻNA jeszcze zmieniać dowolnie (p.9 "cannot be
@@ -499,9 +503,7 @@ export class GameRoom extends Room<GameStatePublic> {
     this.onMessage('EQUIP_REEL', (client, msg: { itemId: string }) => {
       this.withPlayer(client, (p, pub) => {
         this.requireActor();
-        if (flattenStateValue(this.actor!.getSnapshot().value) !== 'declaration') {
-          throw new EngineError('Rods and reels can be equipped only during Declaration');
-        }
+        this.requireCanEquip(client.sessionId);
         // Patrz komentarz w EQUIP_ROD wyżej — ten sam toggle.
         if (p.equippedReel?.id === msg.itemId) {
           unequipReel(p);
@@ -534,6 +536,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // limitu (klient i tak normalnie nie pokazuje przycisku "Odkryj" dla
         // już odkrytego shoala, ale serwer to i tak jawnie waliduje).
         const internal = this.internal.get(client.sessionId)!;
+        internal.equipOpen = false;
         const wasFreshRevealAttempt = shoal.revealed === null; // MUSI być sprawdzone PRZED revealFish — ta funkcja mutuje shoal.revealed
         if (wasFreshRevealAttempt && internal.hasRevealedThisTurn) {
           throw new EngineError('You can reveal only one fish per turn. Deal with the current one first');
@@ -1110,27 +1113,7 @@ export class GameRoom extends Room<GameStatePublic> {
           // Rod of the Deep/Infinite — TERAZ kontynuujemy PRZERWANY REVEAL_
           // FISH (skipRodPeek=true, żeby Rod nie wyzwolił się PONOWNIE).
           const shoalIdxForRod = pending.shoalIndex;
-          const outcome = revealFish({
-            shoal, player: p, otherPlayers: this.otherEngineStates(client.sessionId),
-            regretPile: this.regretPile, rng: Math.random, location: p.location,
-            supplyDeck: this.itemMarket?.supplyDeck, allShoals: this.shoalStates,
-            shoalIndex: shoalIdxForRod, skipRodPeek: true,
-            onTableMount: () => { this.plugOnTable = true; },
-          });
-          this.applyFishingOutcomeSideEffects(client, p, pub, shoal, shoalIdxForRod, outcome);
-          client.send('REVEAL_FISH_RESULT', outcome);
-          // Ten sam broadcast co w głównym REVEAL_FISH — patrz komentarz
-          // przy OTHER_PLAYER_AUTO_FISH_EVENT wyżej.
-          if (outcome.outcome === 'caught' || outcome.outcome === 'self_discarded') {
-            for (const other of this.clients) {
-              if (other.sessionId === client.sessionId) continue;
-              other.send('OTHER_PLAYER_AUTO_FISH_EVENT', {
-                byPlayerId: client.sessionId,
-                fish: outcome.fish,
-                kind: outcome.outcome,
-              });
-            }
-          }
+          this.performReveal(client, p, pub, shoalIdxForRod, false, undefined, true);
         }
       });
     });
@@ -1239,6 +1222,8 @@ export class GameRoom extends Room<GameStatePublic> {
         pub.ownedSuppliesCount = p.ownedSupplies.length;
         pub.clocheOccupied = true;
         pub.clocheFishName = p.clocheFish?.name ?? '';
+        pub.clocheFishValue = p.clocheFish?.value ?? 0;
+        pub.clocheFishType = p.clocheFish?.type ?? '';
       });
     });
 
@@ -1854,6 +1839,7 @@ export class GameRoom extends Room<GameStatePublic> {
         this.requireMyTurn(client.sessionId);
         const item = [p.equippedRod, p.equippedReel].find((i) => i?.id === msg.itemId);
         if (!item) throw new EngineError('That item is not equipped');
+        this.internal.get(client.sessionId)!.equipOpen = false;
 
         const inner = item.parsedDescription?.type === 'call' ? JSON.stringify(item.parsedDescription) : '';
         if (/"(SET|MOVE)_DEPTH"/.test(inner) && this.internal.get(client.sessionId)!.revealedShoalIndexThisTurn !== undefined) {
@@ -1991,6 +1977,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // "za samo spasowanie nie ma bonusu"), tylko za faktyczne
         // pominięcia w kolejce tur, wykryte PO przejściu.
         const prevActiveId = this.state.activePlayerId;
+        this.internal.get(client.sessionId)!.equipOpen = false;
         this.actor!.send({ type: 'PLAYER_PASSED', playerId: client.sessionId });
         this.processAutoPhases();
         this.resetRevealLimitForActivePlayer();
@@ -2035,6 +2022,7 @@ export class GameRoom extends Room<GameStatePublic> {
     pub.canOfWormsFaceUp = engine.canOfWorms.faceUp;
     pub.devVisibleFreshDice.push(...engine.freshDice.map((d) => d.value));
     pub.devVisibleFreshDiceColors.push(...engine.freshDice.map((d) => (d.kind === 'tackle' ? (d.color ?? 'tackle') : 'player')));
+    pub.devVisibleFreshDiceAtMax.push(...engine.freshDice.map(isAtMax));
     this.state.players.set(client.sessionId, pub);
     this.publishLobby();
 
@@ -2142,6 +2130,7 @@ export class GameRoom extends Room<GameStatePublic> {
     client.send('RESUMED', {
       declared: this.declaredThisPhaseDay === this.state.day && this.declaredThisPhase.has(client.sessionId),
       whisperingSkullUsed: data.whisperingSkullUsedThisTurn === true,
+      equipOpen: data.equipOpen === true,
       shoalIndex: data.revealedShoalIndexThisTurn ?? data.pendingOpponentChoiceShoalIndex ?? null,
     });
     data.sent = [];
@@ -2563,7 +2552,7 @@ export class GameRoom extends Room<GameStatePublic> {
 
   /** Odkrycie ryby i jej zdolność reveal. `ignoreReveal` to odpowiedź gracza
    *  z Rod of the Dead dla ryby odkrytej chwilę wcześniej. */
-  private performReveal(client: Client, p: PlayerEngineState, pub: PlayerPublicState, shoalIndex: number, wasFreshRevealAttempt: boolean, ignoreReveal?: boolean) {
+  private performReveal(client: Client, p: PlayerEngineState, pub: PlayerPublicState, shoalIndex: number, wasFreshRevealAttempt: boolean, ignoreReveal?: boolean, skipRodPeek?: boolean) {
     const shoal = this.shoalStates[shoalIndex];
     const internal = this.internal.get(client.sessionId)!;
     const outcome = revealFish({
@@ -2578,6 +2567,7 @@ export class GameRoom extends Room<GameStatePublic> {
       allShoals: this.shoalStates,
       shoalIndex,
       ignoreReveal,
+      skipRodPeek,
       onTableMount: () => { this.plugOnTable = true; },
     });
     // DRAW_SUPPLIES (Tidal Trafficker i podobne) mogło właśnie zmniejszyć
@@ -2595,6 +2585,9 @@ export class GameRoom extends Room<GameStatePublic> {
       pub.revealedShoalIndexThisTurn = shoalIndex;
     }
 
+    if (outcome.outcome === 'pending_reveal_shoal_reorder_choice') {
+      internal.pendingShoalReorderChoice = { count: outcome.count, shoalIndex, peekedFish: outcome.peekedFish, isRodPeek: true };
+    }
     if (outcome.outcome === 'pending_ignore_reveal_choice') {
       internal.pendingIgnoreRevealShoalIndex = shoalIndex;
     }
@@ -2900,6 +2893,8 @@ export class GameRoom extends Room<GameStatePublic> {
     pub.devVisibleFreshDice.push(...engine.freshDice.map((d) => d.value));
     pub.devVisibleFreshDiceColors.clear();
     pub.devVisibleFreshDiceColors.push(...engine.freshDice.map(diceColor));
+    pub.devVisibleFreshDiceAtMax.clear();
+    pub.devVisibleFreshDiceAtMax.push(...engine.freshDice.map(isAtMax));
     pub.devVisibleSpentDice.clear();
     pub.devVisibleSpentDice.push(...engine.spentDice.map((d) => d.value));
     pub.devVisibleSpentDiceColors.clear();
@@ -2914,7 +2909,15 @@ export class GameRoom extends Room<GameStatePublic> {
     this.state.tackleDiceBagSize = this.tackleMarket.bag.length;
   }
 
+  private requireCanEquip(playerId: string) {
+    const phase = flattenStateValue(this.actor!.getSnapshot().value);
+    if (phase === 'declaration' || (phase.startsWith('action') && this.internal.get(playerId)?.equipOpen)) return;
+    throw new EngineError('Rods and reels can be equipped only during Declaration');
+  }
+
   private consumeTurn(playerId: string) {
+    const acting = this.internal.get(playerId);
+    if (acting) acting.equipOpen = false;
     // ZGŁOSZONE SKORYGOWANIE: "za samo spasowanie nie ma bonusu, tylko
     // kiedy po spasowaniu jest kolejka tego gracza ale już spasował" —
     // bonus NIE jest już przyznawany w momencie PASS_TURN (patrz handler
@@ -3329,6 +3332,7 @@ export class GameRoom extends Room<GameStatePublic> {
    *  zmieniają je też efekty kart: Whispering Skull i Amulet of Agartha
    *  montują się same, Claw Hammer zdejmuje trofea, Stoor Worm zabiera sprzęt. */
   private syncPlayerBoardSlots(p: PlayerEngineState, pub: PlayerPublicState) {
+    pub.equipOpen = p.location === 'sea' && this.internal.get(p.id)?.equipOpen === true;
     pub.equippedRodId = p.equippedRod?.id ?? '';
     pub.equippedRodName = p.equippedRod?.name ?? '';
     pub.equippedRodEffectDsl = p.equippedRod?.parsedDescription ? JSON.stringify(p.equippedRod.parsedDescription) : '';
@@ -3345,6 +3349,8 @@ export class GameRoom extends Room<GameStatePublic> {
       ref.fishId = entry.fish.id;
       ref.fishName = entry.fish.name;
       ref.multiplier = entry.multiplier;
+      ref.value = entry.fish.value ?? 0;
+      ref.type = entry.fish.type ?? '';
       ref.slotId = entry.slotId;
       pub.mountedFish.push(ref);
     }
@@ -3394,7 +3400,7 @@ export class GameRoom extends Room<GameStatePublic> {
     for (const [id, data] of this.internal) {
       const pub = this.state.players.get(id);
       const dice = data.engine.freshDice;
-      const canIncrement = dice.some((d) => d.value < (d.faces ? Math.max(...d.faces) : d.maxValue));
+      const canIncrement = dice.some((d) => !isAtMax(d));
       const increment = canIncrement ? undefined : data.pendingIncrementDiceChoice;
       const reroll = dice.length > 0 ? undefined : data.pendingFreshDiceRerollChoice;
       if (!pub || (!increment && !reroll)) continue;

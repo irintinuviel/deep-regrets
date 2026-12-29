@@ -10,6 +10,9 @@ export class MountedFishRef extends Schema {
   @type('string') fishId = '';
   @type('string') fishName = '';
   @type('number') multiplier = 0;
+  /** Wartość z karty i typ: klient liczy z nich punkty przy bieżącym Madness. */
+  @type('number') value = 0;
+  @type('string') type = '';
   /** KTÓRY konkretnie slot (id z DEFAULT_MOUNT_SLOTS, np. 'mount_x2_a') —
    *  klient tego potrzebuje, żeby poprawnie pokazać, KTÓRY z trzech slotów
    *  (x2, x3, x2) jest już zajęty, a które wciąż wolne. */
@@ -83,6 +86,10 @@ export class PlayerPublicState extends Schema {
   @type([MountedFishRef]) mountedFish = new ArraySchema<MountedFishRef>();
   @type('boolean') clocheOccupied = false;
   @type('string') clocheFishName = '';
+  @type('number') clocheFishValue = 0;
+  @type('string') clocheFishType = '';
+  /** Czy gracz może teraz zmieniać sprzęt (początek dnia na morzu). */
+  @type('boolean') equipOpen = false;
   @type('boolean') lifeboatFlipped = false;
   @type('boolean') canOfWormsFaceUp = true;
   @type('boolean') hasLifePreserver = false;
@@ -135,6 +142,8 @@ export class PlayerPublicState extends Schema {
    *  (`devVisibleFreshDice.length`, `.map(...)`, porównania wartości), które
    *  traktują je jako zwykłą tablicę liczb. */
   @type(['string']) devVisibleFreshDiceColors = new ArraySchema<string>();
+  /** Równolegle do devVisibleFreshDice: czy kość ma już swoją najwyższą wartość. */
+  @type(['boolean']) devVisibleFreshDiceAtMax = new ArraySchema<boolean>();
   /** Analogicznie do devVisibleFreshDice/Colors, ale dla Spent Pool (NIE
    *  eksponowanej wcześniej wcale) — potrzebne, żeby klient mógł pokazać
    *  modal REFRESH_DICE (wybór KTÓREJ nieaktywnej kości odzyskać, patrz

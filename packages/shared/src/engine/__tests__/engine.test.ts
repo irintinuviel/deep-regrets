@@ -1543,7 +1543,7 @@ test('REGRESJA: sellFishBatch respektuje limit 10 Fishbucks przy sprzedaży wiel
 // ZASTĘPUJE wcześniejsze automatyczne dzielenie kości na sinker/payment
 // wewnątrz payOrDecline ─────────────────────────────────────────────────
 
-test('REGRESJA: revealFish BLOKUJE odkrycie Shoala na głębokości innej niż aktualna głębokość łódki', () => {
+test('REGRESJA: revealFish BLOKUJE odkrycie Shoala głębiej niż łódka', () => {
   const fish = byName('Benthic Slug'); // Depth 3
   const player = freshPlayer('p1');
   player.boatDepth = 1;
@@ -1558,20 +1558,22 @@ test('REGRESJA: revealFish BLOKUJE odkrycie Shoala na głębokości innej niż a
   assert.equal(shoal.revealed, null, 'nic nie powinno zostać odkryte — blokada MUSI zadziałać PRZED odkryciem');
 });
 
-test('REGRESJA: payOrDecline BLOKUJE próbę złowienia, jeśli łódka zeszła głębiej PO odkryciu (obrona w głębi)', () => {
-  const fish = byName('Barracuda'); // Depth 1
-  const player = freshPlayer('p1');
-  player.boatDepth = 1;
-  player.freshDice = [{ value: 6, maxValue: 6, kind: 'player' }];
-  const shoal = freshShoal([fish]);
-  shoal.depth = 1;
-  revealFish({ shoal, player, otherPlayers: [], regretPile: freshRegretPile(), rng: () => 0.5, location: 'sea' });
-
-  player.boatDepth = 2; // symulacja: łódka "odpłynęła" głębiej między akcjami
-  assert.throws(() => payOrDecline({
-    shoal, player, otherPlayers: [], regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
-    diceIndices: [0], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
-  }), EngineError);
+test('Łódka łowi na swojej głębokości i na każdej płytszej', () => {
+  for (const [boat, depth] of [[2, 1], [3, 1], [3, 2]] as const) {
+    const fish = { ...byName('Barracuda'), depth, abilities: {} };
+    const player = freshPlayer('p1');
+    player.boatDepth = boat;
+    player.freshDice = [{ value: 6, maxValue: 6, kind: 'player' }];
+    const shoal = freshShoal([fish]);
+    shoal.depth = depth;
+    revealFish({ shoal, player, otherPlayers: [], regretPile: freshRegretPile(), rng: () => 0.5, location: 'sea' });
+    const outcome = payOrDecline({
+      shoal, player, otherPlayers: [], regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
+      diceIndices: [0], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
+    });
+    assert.equal(outcome.outcome, 'caught');
+    assert.equal(player.boatDepth, boat, 'łódka zostaje na swojej głębokości');
+  }
 });
 
 test('REGRESJA: moveBoatDown — gracz MUSI wskazać KTÓRĄ kość wydać (dowolnej wartości, p.11), łódka Depth 1 -> 2', () => {
