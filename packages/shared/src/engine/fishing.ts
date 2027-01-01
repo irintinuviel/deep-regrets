@@ -874,6 +874,7 @@ function resolveCatch(
   const catchResult = ignoreCatch && ignoresAbility(player.equippedRod, 'CATCH') && !isMandatoryAbility(fish.abilities.onCatch)
     ? ({ status: 'resolved' } as const)
     : executeEffect(fish.abilities.onCatch, baseCtx);
+  if (player.coinflip) player.coinflip.fishName = fish.name;
 
   // MOUNT_TO_PLAYER(SELF): karta zostaje przy graczu, a nie w ręce ani na trofeum.
   (attachesToPlayer(fish) ? player.attachedFish : player.handFish).push(fish);

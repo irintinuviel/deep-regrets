@@ -93,13 +93,41 @@ test('Dunkleosteus: cała plansza zsynchronizowana', () => withGame(async (g) =>
 test('The Plug: jedna karta znika na początku każdej tury', () => withGame(async (g) => {
   g.engine.boatDepth = 3;
   g.room.shoalStates[8].hidden.push(card('The Plug'));
+  assert.equal(g.room.state.plugFishJson, '');
   await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 8 });
+  assert.equal(JSON.parse(g.room.state.plugFishJson).name, 'The Plug');
   assert.equal(g.active(), g.other.sessionId);
   assert.equal(g.last(g.me, 'PLUG_DISCARDED_FISH').fish.id, '0-a');
   assert.equal(g.room.state.shoals[0].remainingCount, 2);
   await g.send(g.other, 'PASS_TURN');
   assert.equal(g.active(), g.me.sessionId);
   assert.equal(g.room.state.shoals[0].remainingCount, 1);
+}));
+
+test('Reel of Fortune: po użyciu wszyscy widzą, że dzienna zdolność jest zużyta', () => withGame(async (g) => {
+  const reel: any = ITEM_CARDS.find((i) => i.name === 'Reel of Fortune');
+  g.engine.equippedReel = reel;
+  const pub = g.room.state.players.get(g.me.sessionId);
+  assert.equal(pub.gearAbilityUsed, false);
+  await g.send(g.me, 'USE_ITEM_ABILITY', { itemId: reel.id });
+  assert.equal(pub.gearAbilityUsed, true);
+  await g.send(g.me, 'USE_ITEM_ABILITY', { itemId: reel.id });
+  assert.match(g.last(g.me, 'ERROR').message, /already used today/);
+}));
+
+test('Last to Pass w porcie: po pasie rywala zostają dokładnie 2 tury', () => withGame(async (g) => {
+  g.engine.location = 'port';
+  g.room.state.players.get(g.me.sessionId).location = 'port';
+  g.room.actor.send({ type: 'DECLARE_INTENT', playerId: g.me.sessionId, location: 'port' });
+  g.engine.handFish = ['a', 'b', 'c'].map((id) => plain(id));
+  const day = g.room.state.day;
+  await g.send(g.me, 'SELL_FISH_BATCH', { fishIdsInOrder: ['a'] });
+  await g.send(g.other, 'PASS_TURN');
+  assert.equal(g.room.state.lastToPassRemainingTurns, 2);
+  await g.send(g.me, 'SELL_FISH_BATCH', { fishIdsInOrder: ['b'] });
+  assert.equal(g.room.state.lastToPassRemainingTurns, 1);
+  await g.send(g.me, 'SELL_FISH_BATCH', { fishIdsInOrder: ['c'] });
+  assert.equal(g.room.state.day, day + 1);
 }));
 
 test('Manifold Reel: gracz ustawia dwie wybrane kości; bez kości do podniesienia użycie nie przepada', () => withGame(async (g) => {
@@ -464,6 +492,25 @@ test('Ostatnia ryba Shoala daje Regret także, gdy połów czeka na decyzję', (
   assert.equal(g.engine.regretHand.length, 1);
 }));
 
+test('Iron Coffin: odkryta czeka na decyzję, za darmo zostaje przy graczu albo daje Dinka za 1 kość', () => withGame(async (g) => {
+  const coffin = { ...card('Iron Coffin'), depth: 1 };
+  g.room.shoalStates[0].hidden.push(coffin);
+  const dice = g.engine.freshDice.length;
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  assert.equal(g.last(g.me, 'REVEAL_FISH_RESULT').outcome, 'revealed');
+  assert.equal(g.engine.attachedFish.length, 0);
+  await g.send(g.me, 'FISH_ACTION', { shoalIndex: 0, diceIndices: [] });
+  assert.deepEqual([g.engine.attachedFish.length, g.engine.freshDice.length, g.engine.regretHand.length], [1, dice, 2]);
+}));
+
+test('Iron Coffin: Dink kosztuje 1 kość i nie zabiera karty', () => withGame(async (g) => {
+  g.room.shoalStates[0].hidden.push({ ...card('Iron Coffin'), depth: 1 });
+  const [dice, dinks] = [g.engine.freshDice.length, g.engine.handDinks.length];
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  await g.send(g.me, 'FISH_ACTION', { shoalIndex: 0, diceIndices: [0], decline: true });
+  assert.deepEqual([g.engine.attachedFish.length, g.engine.freshDice.length, g.engine.handDinks.length, g.engine.regretHand.length], [0, dice - 1, dinks + 1, 0]);
+}));
+
 test('Great White Shark: jedyna mała ryba znika bez pytania', () => withGame(async (g) => {
   g.room.shoalStates[0].hidden.push({ ...card('Great White Shark'), depth: 1 });
   g.engine.handFish = [{ ...plain('s'), size: 'small' }];
@@ -690,4 +737,40 @@ test('Kupione kości: w limicie są od razu aktywne, wybór dopiero po przekrocz
   assert.equal(g.active(), g.me.sessionId);
   await g.send(g.me, 'RESOLVE_TACKLE_DICE_ACTIVATION', { activeIndices: [0, 1, 2, 5] });
   assert.equal(g.engine.freshDice.length, 4);
+}));
+
+test('Fishcoin: każdy gracz widzi rzut, także gdy efekt czeka na decyzję', () => withGame(async (g) => {
+  for (const name of ['Midas Devil', 'Sea Monkey']) {
+    for (const c of [g.me, g.other]) g.room.internal.get(c.sessionId).engine.regretHand = regrets(2);
+    await hook(g, name);
+    for (const c of [g.me, g.other]) {
+      const flip = g.last(c, 'COINFLIP');
+      assert.equal(flip.fishName, name);
+      assert.equal(flip.playerId, g.me.sessionId);
+      assert.match(flip.result, /heads|tails/);
+      assert.ok(flip.effect);
+    }
+    assert.equal(g.engine.coinflip, undefined);
+    if (g.active() !== g.me.sessionId) await g.send(g.other, 'PASS_TURN');
+  }
+}));
+
+test('Bucket of Chum: trudność 0, 3 Regrety, a przy nieudanej akcji wszystko wraca', () => withGame(async (g) => {
+  const chum = structuredClone(gear('Bucket of Chum'));
+  g.engine.ownedSupplies = [chum];
+  g.engine.regretHand = [];
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: chum.id });
+  assert.match(g.last(g.me, 'ERROR').message, /while fishing/);
+
+  g.room.shoalStates[0].revealed = { ...plain('hard'), difficulty: 8, specialCondition: 'must be caught with exactly one die' };
+  const pile = g.room.regretPile.drawPile.length;
+  await g.send(g.me, 'FISH_ACTION', { shoalIndex: 0, diceIndices: [99], useSupplyIds: [chum.id] });
+  assert.deepEqual([g.engine.ownedSupplies.length, g.engine.regretHand.length, g.room.regretPile.drawPile.length], [1, 0, pile]);
+  g.room.shoalStates[0].revealed.specialCondition = null;
+
+  await g.send(g.me, 'FISH_ACTION', { shoalIndex: 0, diceIndices: [], useSupplyIds: [chum.id] });
+  assert.ok(g.engine.handFish.some((f: any) => f.id === 'hard'));
+  assert.deepEqual([g.engine.ownedSupplies.length, g.engine.regretHand.length, g.engine.freshDice.length], [0, 3, 3]);
+  assert.equal(g.room.state.players.get(g.me.sessionId).regretCardCount, 3);
+  assert.equal(g.active(), g.other.sessionId);
 }));

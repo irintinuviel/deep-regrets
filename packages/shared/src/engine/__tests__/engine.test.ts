@@ -968,7 +968,7 @@ test('fishing: Misery Stalker onReveal GIVE(PLAYER_WITH_MOST(REGRET)) — trafia
   assert.equal(shoal.revealed, null);
 });
 
-test('REGRESJA: Misery Stalker NIGDY nie trafia z powrotem do odkrywającego, NAWET jeśli ma on WIĘCEJ kart Regret niż wszyscy inni gracze', () => {
+test('fishing: Misery Stalker zostaje u odkrywającego, gdy to on ma najwięcej kart Regret', () => {
   const fish = byName('Misery Stalker');
   const revealer = freshPlayer('p1');
   revealer.regretHand = [1, 2, 3, 4, 5].map(v => ({ value: v, text: 'Test regret.' })); // 5 kart — ZDECYDOWANIE najwięcej ze wszystkich
@@ -981,20 +981,15 @@ test('REGRESJA: Misery Stalker NIGDY nie trafia z powrotem do odkrywającego, NA
     diceIndices: [], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
   });
 
-  // Zdolność ("Ryba trafia do INNEGO gracza") oraz spójność z Scrat/Man O'
-  // War (oba JAWNIE wykluczają odkrywającego z grona odbiorców) wymagają,
-  // żeby odkrywający NIGDY nie mógł dostać tej ryby z powrotem — nawet gdy
-  // to WŁAŚNIE on ma obiektywnie najwięcej kart Regret ze wszystkich.
-  assert.equal(outcome.outcome, 'given_away', 'jedyny inny gracz istnieje -> ryba MUSI do niego trafić, nie może wrócić do odkrywającego');
-  if (outcome.outcome === 'given_away') assert.equal(outcome.toPlayerId, 'p2');
-  assert.equal(revealer.handFish.length, 0, 'odkrywający NIGDY nie dostaje własnej ryby z powrotem');
-  assert.equal(other.handFish.length, 1);
+  assert.equal(outcome.outcome, 'given_away');
+  if (outcome.outcome === 'given_away') assert.equal(outcome.toPlayerId, 'p1');
+  assert.deepEqual([revealer.handFish.length, other.handFish.length], [1, 0]);
 });
 
-test('fishing: Misery Stalker onReveal — REMIS liczy się TYLKO między INNYMI graczami (odkrywający jest zawsze wykluczony z porównania)', () => {
+test('fishing: Misery Stalker onReveal — remis między innymi graczami: ryba ucieka', () => {
   const fish = byName('Misery Stalker');
   const revealer = freshPlayer('p1');
-  revealer.regretHand = [1, 2].map(v => ({ value: v, text: 'Test regret.' })); // odkrywający — NIEISTOTNE dla remisu, jest wykluczony
+  revealer.regretHand = [1, 2].map(v => ({ value: v, text: 'Test regret.' }));
   const other1 = freshPlayer('p2');
   other1.regretHand = [1, 2].map(v => ({ value: v, text: 'Test regret.' })); // remis z other2
   const other2 = freshPlayer('p3');
@@ -1013,21 +1008,38 @@ test('fishing: Misery Stalker onReveal — REMIS liczy się TYLKO między INNYMI
   assert.ok(shoal.graveyard.some((f) => f.name === 'Misery Stalker'));
 });
 
-test('fishing: Misery Stalker — z TYLKO JEDNYM innym graczem, remis z odkrywającym jest NIEISTOTNY (ryba i tak trafia do tego jedynego innego gracza)', () => {
-  const fish = byName('Misery Stalker');
+test('fishing: Trauma Leech — remis graczy z mniejszą liczbą Regret nie ma znaczenia', () => {
+  const regrets = (n: number) => Array.from({ length: n }, () => ({ value: 1, text: 'Test regret.' }));
   const revealer = freshPlayer('p1');
-  revealer.regretHand = [1, 2].map(v => ({ value: v, text: 'Test regret.' })); // taki sam poziom jak other — ale to i tak bez znaczenia po naprawie
-  const other = freshPlayer('p2');
-  other.regretHand = [1, 2].map(v => ({ value: v, text: 'Test regret.' })); // ten sam poziom co revealer, ALE to jedyny inny gracz -> brak remisu MIĘDZY INNYMI
-  const shoal = freshShoal([fish]);
-
+  revealer.regretHand = regrets(3);
+  const others = ['p2', 'p3'].map((id) => Object.assign(freshPlayer(id), { regretHand: regrets(1) }));
   const outcome = fishInOneGo({
-    shoal, player: revealer, otherPlayers: [other], regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
+    shoal: freshShoal([byName('Trauma Leech')]), player: revealer, otherPlayers: others, regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
     diceIndices: [], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
   });
+  assert.equal(outcome.outcome === 'given_away' && outcome.toPlayerId, 'p1');
+});
 
-  assert.equal(outcome.outcome, 'given_away', 'z jednym innym graczem nie ma z kim remisować (odkrywający wykluczony z porównania)');
-  if (outcome.outcome === 'given_away') assert.equal(outcome.toPlayerId, 'p2');
+test('fishing: Grief Lurker, Misery Stalker, Trauma Leech — remis odkrywającego z innym graczem: ryba ucieka', () => {
+  for (const name of ['Grief Lurker', 'Misery Stalker', 'Trauma Leech']) {
+    for (const count of [0, 2]) {
+      const regrets = () => Array.from({ length: count }, () => ({ value: 1, text: 'Test regret.' }));
+      const revealer = freshPlayer('p1');
+      revealer.regretHand = regrets();
+      const other = freshPlayer('p2');
+      other.regretHand = regrets();
+      const shoal = freshShoal([byName(name)]);
+
+      const outcome = fishInOneGo({
+        shoal, player: revealer, otherPlayers: [other], regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
+        diceIndices: [], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
+      });
+
+      assert.equal(outcome.outcome, 'self_discarded', `${name}, po ${count} Regret`);
+      assert.equal(revealer.handFish.length + other.handFish.length, 0);
+      assert.ok(shoal.graveyard.some((f) => f.name === name));
+    }
+  }
 });
 
 test('fishing: Misery Stalker w grze SOLO (brak innych graczy) -> traktowane jak remis, DISCARD_SELF', () => {

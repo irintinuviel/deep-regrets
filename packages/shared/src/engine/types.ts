@@ -1,3 +1,4 @@
+import type { EffectNode } from '../types/effects';
 import { FishCard } from '../types/fish';
 import { ItemCard } from '../types/item';
 import { DinkCard } from '../types/dink';
@@ -90,6 +91,8 @@ export interface PlayerEngineState {
    * PRZETRWA między dniami).
    */
   boatDepth: 1 | 2 | 3;
+  /** Ostatni rzut Fishcoinem, jeszcze niepokazany graczom (warstwa sieciowa go rozsyła i czyści). */
+  coinflip?: { result: 'heads' | 'tails'; effect: EffectNode; fishName?: string };
 
   freshDice: EngineDie[];
   spentDice: EngineDie[];

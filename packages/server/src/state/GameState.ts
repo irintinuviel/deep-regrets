@@ -92,6 +92,8 @@ export class PlayerPublicState extends Schema {
   @type('string') clocheFishType = '';
   /** Czy gracz może teraz zmieniać sprzęt (początek dnia na morzu). */
   @type('boolean') equipOpen = false;
+  /** Zdolność „once per day” założonego sprzętu została już dziś użyta. */
+  @type('boolean') gearAbilityUsed = false;
   @type('boolean') hasRolled = false; // czy rzucił już kośćmi na początku tego dnia
   @type('boolean') lifeboatFlipped = false;
   @type('boolean') canOfWormsFaceUp = true;
@@ -101,6 +103,9 @@ export class PlayerPublicState extends Schema {
   /** Id kart (obrazki w slotach na karcie gracza). '' = pusty slot. */
   @type('string') equippedRodId = '';
   @type('string') equippedReelId = '';
+  /** Opis z karty, widoczny dla każdego po kliknięciu sprzętu. */
+  @type('string') equippedRodText = '';
+  @type('string') equippedReelText = '';
   /** JSON.stringify(EffectNode) wyekwipowanego Roda/Reela — WŁASNE (tego
    *  gracza), więc bezpiecznie prywatne w tym sensie, ale i tak nieszkodliwe
    *  jako publiczne (efekt sprzętu nie jest tajemnicą). Klient potrzebuje
@@ -156,6 +161,8 @@ export class PlayerPublicState extends Schema {
 }
 
 export class GameStatePublic extends Schema {
+  /** The Plug na stole (JSON karty) do końca gry. '' = jeszcze jej nie odkryto. */
+  @type('string') plugFishJson = '';
   @type('string') phase = 'lobby'; // 'lobby' | 'start' | 'refresh' | 'declaration' | 'action.turns' | 'action.lastToPass' | 'gameEnd'
   @type('number') day = 1;
   @type('string') activePlayerId = '';

@@ -64,6 +64,7 @@ export function eatFish(
   graveyardShoal?.graveyard.push(fish);
 
   const result = executeEffect(fish.abilities.onEaten, { ...ctx, player });
+  if (player.coinflip) player.coinflip.fishName = fish.name;
   if (result.status === 'pending_choice') {
     return { status: 'pending_choice', fish, options: result.options };
   }

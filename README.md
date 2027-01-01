@@ -40,7 +40,7 @@ przeglądarki jednocześnie** (każda karta = osobny gracz):
    Gracz, którego kolejka jest podświetlona na złoto, klika **🎣 Fish** przy shoalu.
 4. Złowione ryby lądują w **Twojej ręce** (na dole) — trzymaj je, aż wrócisz do Portu.
 5. **Pasuj**, gdy nie chcesz/nie możesz nic więcej zrobić. Gdy zostanie jeden aktywny
-   gracz, wchodzi w **Last To Pass** (2 finałowe tury na morzu / 4 w porcie, p.9).
+   gracz, wchodzi w **Last To Pass** (2 finałowe tury, na morzu i w porcie, s. 9).
 6. Po dniu 1 gra automatycznie przechodzi przez START (Red Sky at Morning, Market
    Fluctuations) i REFRESH (kości się przerzucają, przycinają do Max Dice), i wchodzi
    w **Declaration** — każdy gracz klika Morze/Port zanim zacznie się kolejny dzień.

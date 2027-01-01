@@ -533,6 +533,7 @@ export function executeEffect(node: EffectNode | undefined, ctx: ExecutionContex
       // nie tylko po cichu stosowany.
       const isHeads = ctx.rng() < 0.5;
       const chosen = isHeads ? node.heads : node.tails;
+      ctx.player.coinflip = { result: isHeads ? 'heads' : 'tails', effect: chosen };
       const result = executeEffect(chosen, ctx);
       // Dołączamy coinflipResult NIEZALEŻNIE od statusu zwróconego przez
       // wybraną gałąź (w praktyce zawsze 'resolved' dla obecnych danych,

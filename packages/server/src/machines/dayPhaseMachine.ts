@@ -1,5 +1,5 @@
 import { setup, assign } from 'xstate';
-import { nextActivePlayer, isLastToPass, finalTurnsAllowed } from './turnOrder';
+import { nextActivePlayer, isLastToPass, FINAL_TURNS } from './turnOrder';
 
 /**
  * Odzwierciedla p.8-9 rulebooka: START -> REFRESH -> DECLARATION -> ACTION,
@@ -102,9 +102,8 @@ export const dayPhaseMachine = setup({
         context.activePlayerId,
       );
       if (!remainingPlayerId) return { lastToPass: null };
-      const location = context.declaredLocation[remainingPlayerId] ?? 'sea';
       return {
-        lastToPass: { playerId: remainingPlayerId, remainingTurns: finalTurnsAllowed(location) },
+        lastToPass: { playerId: remainingPlayerId, remainingTurns: FINAL_TURNS },
         activePlayerId: remainingPlayerId,
       };
     }),
@@ -146,23 +145,7 @@ export const dayPhaseMachine = setup({
     },
     action: {
       initial: 'turns',
-      // ZGŁOSZONY BŁĄD: "w porcie nie liczy się to ile mam kości, jeżeli
-      // inni gracze już spasowali i zostaję ostatni to mam tylko dwie
-      // tury" — Abandon Ship (p.10: gracz przechodzi z morza do portu W
-      // TRAKCIE dnia, poza fazą Declaration) aktualizował `p.location`/
-      // `pub.location` w GameRoom.ts, ale NIGDY nie wysyłał DECLARE_INTENT
-      // do TEJ maszyny — `context.declaredLocation[playerId]` zostawało
-      // NIEZMIENIONE ('sea', z porannej deklaracji), mimo że gracz był
-      // FAKTYCZNIE w porcie. Skutek: gdy TAKI gracz zostawał ostatnim do
-      // spasowania, enterLastToPass odczytywał jego STARĄ (błędną)
-      // deklarację i przyznawał TYLKO 2 finalne tury (p.9: morze) zamiast
-      // należnych 4 (p.9: port) — mimo że p.9 mówi wprost "If they are at
-      // Port, they get FOUR final turns instead", niezależnie od tego,
-      // JAK gracz się tam znalazł (deklaracja poranna czy Abandon Ship).
-      // DECLARE_INTENT dostępne TU (na poziomie `action`, dziedziczone
-      // przez oba podstany `turns`/`lastToPass`) pozwala GameRoom.ts
-      // wysłać aktualizację w dowolnym momencie fazy ACTION, bez zmiany
-      // stanu maszyny (tylko `recordDeclaration`, bez `target`).
+      // Abandon Ship zmienia lokalizację gracza w trakcie dnia.
       on: {
         DECLARE_INTENT: { actions: 'recordDeclaration' },
       },

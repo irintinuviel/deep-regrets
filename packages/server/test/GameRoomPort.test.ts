@@ -253,7 +253,7 @@ test('Port: BUY_FROM_SHOP (Sklep z Zapasami) poza Portem rzuca ERROR (gating lok
     // Sklep z Zapasami (w przeciwieństwie do Sklepu z Wędkami/Kołowrotkami)
     // WYMAGA Portu — to on jest "normalnym" przypadkiem, testowanym tutaj.
     alice.send('BUY_FROM_SHOP', { shop: 'supply', tier: 1 });
-    await room.waitForNextPatch();
+    for (let i = 0; i < 40 && !errorMsg; i++) await sleep(50);
 
     assert.ok(errorMsg, 'Sklep z Zapasami na morzu powinien się nie udać');
     assert.match(errorMsg.message, /in Port/);

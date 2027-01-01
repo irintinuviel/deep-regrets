@@ -44,6 +44,12 @@ export function extractDinkDifficultyDelta(effect: EffectNode): number | null {
       if (opt.type === 'call' && opt.name === 'ADD_DIFFICULTY') return numArg(opt);
     }
   }
+  if (effect.type === 'sequence') {
+    for (const step of effect.effects) {
+      const delta = extractDinkDifficultyDelta(step);
+      if (delta !== null) return delta;
+    }
+  }
   return null;
 }
 
@@ -150,9 +156,10 @@ export function useStandaloneDink(
  * bo operuje na samym EffectNode, niezależnie od tego, czy pochodzi z
  * Dinka czy Supply. Zwraca DODATNIĄ wartość redukcji (do odjęcia od
  * Difficulty) — rzuca, jeśli ten konkretny Supply nie ma takiego kształtu
- * efektu (np. Bucket of Chum, które ma inny efekt, albo nie ma efektu wcale).
+ * efektu. `costs`: pozostałe kroki efektu (Bucket of Chum: DRAW_REGRET(3)),
+ * które wywołujący musi wykonać.
  */
-export function useSupplyForFishingDifficulty(player: PlayerEngineState, supplyId: string): { item: ItemCard; reduction: number } {
+export function useSupplyForFishingDifficulty(player: PlayerEngineState, supplyId: string): { item: ItemCard; reduction: number; costs: EffectNode[] } {
   const idx = player.ownedSupplies.findIndex((s) => s.id === supplyId);
   if (idx === -1) throw new EngineError('You do not have that supply');
   const item = player.ownedSupplies[idx];
@@ -161,7 +168,8 @@ export function useSupplyForFishingDifficulty(player: PlayerEngineState, supplyI
     throw new EngineError(`"${item.name}" does not help with fishing`);
   }
   player.ownedSupplies.splice(idx, 1);
-  return { item, reduction: Math.max(0, -delta) };
+  const costs = item.effectOnUse?.type === 'sequence' ? item.effectOnUse.effects.filter((step) => extractDinkDifficultyDelta(step) === null) : [];
+  return { item, reduction: Math.max(0, -delta), costs };
 }
 
 /**

@@ -343,8 +343,6 @@ export class GameRoom extends Room<GameStatePublic> {
   private regretPile: RegretDrawPile = { drawPile: [], discardPile: [] };
   private dinkPile: DinkDrawPile = { drawPile: [], discardPile: [] };
   private itemMarket: MarketState | null = null;
-  /** The Plug na stole: na początku każdej tury znika jedna karta z planszy. */
-  private plugOnTable = false;
   private tackleMarket: TackleDiceMarketState | null = null;
   /** Suma rzutu KAŻDEGO gracza po etapie 1 Refresh (rollRefreshCandidates) —
    *  do wyznaczenia zwycięzcy Life Preserver (p.8: "rolled the highest"),
@@ -686,6 +684,7 @@ export class GameRoom extends Room<GameStatePublic> {
           for (const supplyId of msg.useSupplyIds ?? []) {
             const result = useSupplyForFishingDifficulty(p, supplyId);
             supplyReduction += result.reduction;
+            this.runEffectsAfterRefresh(client.sessionId, p, pub, result.costs);
             usedSupplyItems.push({ id: result.item.id, name: result.item.name });
             // p.10: "discard them to the bottom of their respective decks" —
             // Supply są UNIKALNE (jedna kopia na kartę w CSV), więc "powrót do
@@ -1017,7 +1016,7 @@ export class GameRoom extends Room<GameStatePublic> {
             rng: Math.random,
             location: p.location,
             onPeek: (f) => peekedFish.push(f),
-            onTableMount: () => { this.plugOnTable = true; },
+            onTableMount: (fish) => { this.state.plugFishJson = JSON.stringify(fish); },
           });
           this.applyFishingOutcomeSideEffects(client, p, pub, this.shoalStates[msg.shoalIndex], msg.shoalIndex, { outcome: 'already_revealed', fish });
           // Zdolność odkrytej karty mogła zabrać innym graczom ryby lub przedmioty.
@@ -2578,7 +2577,7 @@ export class GameRoom extends Room<GameStatePublic> {
       shoalIndex,
       ignoreReveal,
       skipRodPeek,
-      onTableMount: () => { this.plugOnTable = true; },
+      onTableMount: (fish) => { this.state.plugFishJson = JSON.stringify(fish); },
     });
     // DRAW_SUPPLIES (Tidal Trafficker i podobne) mogło właśnie zmniejszyć
     // talię Supply I zwiększyć ekwipunek gracza — zsynchronizuj oba.
@@ -3008,7 +3007,7 @@ export class GameRoom extends Room<GameStatePublic> {
   /** The Plug: na początku tury odrzuca kartę z pierwszego niepustego Shoala.
    *  Wołane raz na turę. */
   private applyPlugAtTurnStart() {
-    if (!this.plugOnTable || !this.actor) return;
+    if (!this.state.plugFishJson || !this.actor) return;
     if (!flattenStateValue(this.actor.getSnapshot().value).startsWith('action')) return;
     const discarded = discardTopLeftmostFish(this.shoalStates);
     if (!discarded) return;
@@ -3307,7 +3306,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // zsynchronizował przez onStateChange, ale PRYWATNA zawartość
         // ręki (nazwy/efekty kart) nie, dopóki nie wyślemy jej jawnie.
         if (recipientClient) this.sendYourHand(recipientClient, recipientInternal.engine);
-        recipientClient?.send('FISH_GIVEN_TO_YOU', { fish: outcome.fish, fromPlayerId: client.sessionId });
+        if (outcome.toPlayerId !== client.sessionId) recipientClient?.send('FISH_GIVEN_TO_YOU', { fish: outcome.fish, fromPlayerId: client.sessionId });
         this.broadcast('FISH_GIVEN', { fish: outcome.fish, fromPlayerId: client.sessionId, toPlayerId: outcome.toPlayerId });
       }
     }
@@ -3398,11 +3397,14 @@ export class GameRoom extends Room<GameStatePublic> {
    *  Claw Hammer zdejmuje trofea, Stoor Worm zabiera sprzęt. */
   private syncPlayerBoardSlots(p: PlayerEngineState, pub: PlayerPublicState) {
     pub.equipOpen = p.location === 'sea' && this.internal.get(p.id)?.equipOpen === true;
+    pub.gearAbilityUsed = [p.equippedRod, p.equippedReel].some((i) => !!i && p.oncePerDayItemUsage[i.id]);
     pub.equippedRodId = p.equippedRod?.id ?? '';
     pub.equippedRodName = p.equippedRod?.name ?? '';
+    pub.equippedRodText = p.equippedRod?.description ?? '';
     pub.equippedRodEffectDsl = p.equippedRod?.parsedDescription ? JSON.stringify(p.equippedRod.parsedDescription) : '';
     pub.equippedReelId = p.equippedReel?.id ?? '';
     pub.equippedReelName = p.equippedReel?.name ?? '';
+    pub.equippedReelText = p.equippedReel?.description ?? '';
     pub.equippedReelEffectDsl = p.equippedReel?.parsedDescription ? JSON.stringify(p.equippedReel.parsedDescription) : '';
 
     pub.attachedFishJson = JSON.stringify(p.attachedFish);
@@ -3429,11 +3431,16 @@ export class GameRoom extends Room<GameStatePublic> {
     const { hasLifePreserver } = p;
     const piles = [p.handDinks, p.ownedSupplies, this.dinkPile.discardPile, this.itemMarket?.supplyDeck ?? []] as unknown[][];
     const before = piles.map((pile) => [...pile]);
+    const regretPile = { drawPile: [...this.regretPile.drawPile], discardPile: [...this.regretPile.discardPile] };
+    const regretHands = [...this.internal.values()].map(({ engine }) => ({ engine, hand: [...engine.regretHand] }));
     try {
       action();
     } catch (err) {
       p.hasLifePreserver = hasLifePreserver;
       piles.forEach((pile, i) => pile.splice(0, pile.length, ...before[i]));
+      Object.assign(this.regretPile, regretPile);
+      for (const { engine, hand } of regretHands) engine.regretHand = hand;
+      pub.regretCardCount = p.regretHand.length;
       pub.hasLifePreserver = hasLifePreserver;
       pub.handDinksCount = p.handDinks.length;
       pub.ownedSuppliesCount = p.ownedSupplies.length;
@@ -3448,6 +3455,7 @@ export class GameRoom extends Room<GameStatePublic> {
     try {
       this.forgetSettledMessages();
       fn(internal.engine, pub);
+      this.showCoinflip(client.sessionId, internal.engine);
       this.settleImpossibleDiceChoices();
       this.settleImpossiblePeek();
       this.settleOwedRegrets();
@@ -3461,6 +3469,14 @@ export class GameRoom extends Room<GameStatePublic> {
       console.error('[GameRoom] Nieoczekiwany błąd w handlerze:', err);
       return this.sendError(client, `Server error: ${err instanceof Error ? err.message : String(err)}`);
     }
+  }
+
+  /** Rzut Fishcoinem widzą wszyscy, niezależnie od tego, czy jego efekt czeka jeszcze na decyzję. */
+  private showCoinflip(playerId: string, engine: PlayerEngineState) {
+    const flip = engine.coinflip;
+    if (!flip) return;
+    engine.coinflip = undefined;
+    this.broadcast('COINFLIP', { playerId, ...flip });
   }
 
   /** Wybór aktywnej kości nie może czekać na gracza, który nie ma żadnej

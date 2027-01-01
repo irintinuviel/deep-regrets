@@ -36,7 +36,7 @@ test('LAST TO PASS: gdy jeden gracz pasuje, drugi dostaje limit tur wg lokalizac
   assert.equal(snap.context.lastToPass?.remainingTurns, 2);
 });
 
-test('LAST TO PASS w Porcie: 4 finałowe tury zamiast 2 (test przez dzień 2, gdzie DECLARATION realnie działa)', () => {
+test('LAST TO PASS w Porcie: 2 finałowe tury, tak jak na morzu (test przez dzień 2, gdzie DECLARATION realnie działa)', () => {
   const actor = createActor(dayPhaseMachine, { input: { playerOrder: ['a', 'b'] } }).start();
   actor.send({ type: 'REFRESH_PHASE_DONE' }); // dzień 1 -> action.turns
   actor.send({ type: 'PLAYER_PASSED', playerId: 'a' }); // a pasuje od razu
@@ -58,7 +58,7 @@ test('LAST TO PASS w Porcie: 4 finałowe tury zamiast 2 (test przez dzień 2, gd
   actor.send({ type: 'PLAYER_PASSED', playerId: 'b' }); // b pasuje, zostaje a (w porcie)
   snap = actor.getSnapshot();
   assert.equal(snap.context.lastToPass?.playerId, 'a');
-  assert.equal(snap.context.lastToPass?.remainingTurns, 4, 'a zadeklarował Port -> 4 finałowe tury');
+  assert.equal(snap.context.lastToPass?.remainingTurns, 2);
 });
 
 test('rotacja first player: po każdym dniu przechodzi do następnego gracza (p.8: Red Sky at Morning)', () => {
@@ -151,14 +151,12 @@ test('REGRESJA: LAST TO PASS w Porcie — dokładnie CZTERY tury pozostałego gr
 
   actor.send({ type: 'PLAYER_PASSED', playerId: 'a' });
   assert.deepEqual(actor.getSnapshot().value, { action: 'lastToPass' });
-  assert.equal(actor.getSnapshot().context.lastToPass?.remainingTurns, 4, 'w Porcie limit to 4 finałowe tury (p.9), nie 2');
+  assert.equal(actor.getSnapshot().context.lastToPass?.remainingTurns, 2);
 
-  for (let i = 0; i < 3; i++) {
-    actor.send({ type: 'PLAYER_ACTED', playerId: 'b' });
-    assert.deepEqual(actor.getSnapshot().value, { action: 'lastToPass' }, `po turze ${i + 1}/4 dzień jeszcze NIE powinien się skończyć`);
-  }
   actor.send({ type: 'PLAYER_ACTED', playerId: 'b' });
-  assert.equal(actor.getSnapshot().value, 'start', 'po CZWARTEJ turze dzień POWINIEN się skończyć');
+  assert.deepEqual(actor.getSnapshot().value, { action: 'lastToPass' }, 'po pierwszej turze dzień jeszcze trwa');
+  actor.send({ type: 'PLAYER_ACTED', playerId: 'b' });
+  assert.equal(actor.getSnapshot().value, 'start', 'po drugiej turze dzień POWINIEN się skończyć');
   assert.equal(actor.getSnapshot().context.day, 3, 'dzień powinien się zwiększyć o 1 po zakończeniu dnia 2');
 });
 

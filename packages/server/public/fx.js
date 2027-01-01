@@ -357,6 +357,11 @@ const Fx = (() => {
 
   // ── Porównanie stanów ───────────────────────────────────────────────────
   let before = null;
+  let coinsInAir = 0;
+
+  /** Skutki rzutu monetą (pieniądze, Regret) pokazujemy dopiero, gdy moneta upadnie. */
+  function coinTossed() { coinsInAir++; }
+  function coinLanded(state, myId) { if (--coinsInAir === 0) onState(state, myId); }
 
   function snapshot(state) {
     return {
@@ -389,6 +394,12 @@ const Fx = (() => {
   function onState(state, myId) {
     const old = before;
     const now = snapshot(state);
+    if (coinsInAir && old) {
+      for (const [id, p] of now.players) {
+        const was = old.players.get(id);
+        if (was) Object.assign(p, { regrets: was.regrets, money: was.money });
+      }
+    }
     before = now;
     const mine = now.players.get(myId);
     if (mine && now.phase !== 'lobby') {
@@ -494,5 +505,5 @@ const Fx = (() => {
   addEventListener('click', (ev) => { if (ev.target.closest?.('button')) play('click'); }, true);
   syncControls();
 
-  return { onState, play, leap, dealCards, finale, flewRecently, noteFlight, sounds: Object.keys(SOUNDS), debug: () => ({ audio: ctx?.state, particles: particles.length, lastPlayed: { ...lastPlayed } }) };
+  return { coinTossed, coinLanded, onState, play, leap, dealCards, finale, flewRecently, noteFlight, sounds: Object.keys(SOUNDS), debug: () => ({ audio: ctx?.state, particles: particles.length, lastPlayed: { ...lastPlayed } }) };
 })();

@@ -73,21 +73,17 @@ export function detectRevealOwnershipPattern(effect: EffectNode | undefined): Re
   return null;
 }
 
-/** Misery Stalker: gracz z NAJWIĘKSZĄ liczbą kart Regret (p.18: liczba kart,
- *  nie ich Regret Value — patrz REGRET CARDS VS. REGRET VALUE) SPOŚRÓD
- *  INNYCH graczy — NIGDY sam odkrywający (zgłoszony błąd: wcześniej
- *  odkrywający BYŁ brany pod uwagę jako możliwy odbiorca, co przeczyło
- *  zarówno opisowi zdolności w UI ("Ryba trafia do innego gracza"), jak i
- *  spójności z Scrat/Man O' War — obie te zdolności JAWNIE wykluczają
- *  odkrywającego z grona odbiorców). Zwraca null przy remisie MIĘDZY
- *  innymi graczami, oraz w grze solo (nie ma komu dać). */
+/** Grief Lurker, Misery Stalker, Trauma Leech: gracz z NAJWIĘKSZĄ liczbą kart
+ *  Regret (p.18: liczba kart, nie ich wartość). Odkrywający też się liczy, więc
+ *  ryba może zostać u niego. Null przy remisie o najwięcej kart i w grze solo. */
 export function resolveGiveToMostRegret(
   player: PlayerEngineState,
   otherPlayers: PlayerEngineState[],
 ): PlayerEngineState | null {
-  if (otherPlayers.length === 0) return null; // solo -> nikt inny nie istnieje
-  const maxRegret = Math.max(...otherPlayers.map((p) => p.regretHand.length));
-  const withMax = otherPlayers.filter((p) => p.regretHand.length === maxRegret);
+  if (otherPlayers.length === 0) return null;
+  const everyone = [player, ...otherPlayers];
+  const maxRegret = Math.max(...everyone.map((p) => p.regretHand.length));
+  const withMax = everyone.filter((p) => p.regretHand.length === maxRegret);
   return withMax.length === 1 ? withMax[0] : null;
 }
 

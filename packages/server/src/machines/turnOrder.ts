@@ -37,7 +37,5 @@ export function isLastToPass(playerOrder: string[], passedPlayers: ReadonlySet<s
   return playerOrder.length - passedPlayers.size === 1;
 }
 
-/** Liczba "ostatnich tur" wg p.9: 2 na morzu, 4 w porcie. */
-export function finalTurnsAllowed(location: 'sea' | 'port'): number {
-  return location === 'sea' ? 2 : 4;
-}
+/** Ostatni gracz ma dwie tury, na morzu i w porcie (s. 9, Last to Pass). */
+export const FINAL_TURNS = 2;
