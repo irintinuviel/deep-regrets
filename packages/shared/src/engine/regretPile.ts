@@ -1,4 +1,4 @@
-import { RegretDrawPile, RegretCard } from './types';
+import { PlayerEngineState, RegretDrawPile, RegretCard } from './types';
 import { EngineError } from './errors';
 
 /**
@@ -48,4 +48,27 @@ export function discardRegret(
   }
   const [card] = targetHand.splice(idx, 1);
   pile.discardPile.push(card);
+}
+
+/** "Discard N Regret" bez "random" (p.18: "select one"): wybiera gracz. Gdy i tak oddaje wszystko, nie ma czego wybierać. */
+export function requireRegretDiscard(player: PlayerEngineState, pile: RegretDrawPile, count: number): void {
+  const total = (player.regretsToDiscard ?? 0) + count;
+  player.regretsToDiscard = total;
+  if (player.regretHand.length <= total) discardChosenRegrets(player, pile, player.regretHand.map((_, i) => i));
+}
+
+/** Ile kart gracz musi teraz wskazać. */
+export function regretsToChoose(player: PlayerEngineState): number {
+  return Math.min(player.regretsToDiscard ?? 0, player.regretHand.length);
+}
+
+export function discardChosenRegrets(player: PlayerEngineState, pile: RegretDrawPile, indices: number[]): void {
+  const needed = regretsToChoose(player);
+  if (!player.regretsToDiscard) throw new EngineError('You have no Regret to discard');
+  if (new Set(indices).size !== indices.length || indices.length !== needed) {
+    throw new EngineError(`Choose exactly ${needed} ${needed === 1 ? 'Regret' : 'Regrets'}`);
+  }
+  if (indices.some((i) => !player.regretHand[i])) throw new EngineError('Invalid Regret card');
+  for (const index of [...indices].sort((a, b) => b - a)) discardRegret(player.regretHand, pile, { index });
+  player.regretsToDiscard = 0;
 }

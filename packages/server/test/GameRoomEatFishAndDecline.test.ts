@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26600;
 function sleep(ms: number): Promise<void> {
@@ -159,6 +160,7 @@ test('EAT_FISH: zjedzenie ryby z ręki usuwa ją, wykonuje efekt, NIE konsumuje 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -212,6 +214,7 @@ test('EAT_FISH: ryba BEZ zdolności eat rzuca ERROR, nic nie zmienia', async () 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -249,6 +252,7 @@ test('EAT_FISH: nieznane id ryby w ręce rzuca czytelny ERROR', async () => {
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -270,6 +274,7 @@ test('RESOLVE_EAT_FISH_CHOICE: bez oczekującego wyboru rzuca czytelny ERROR', a
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -292,6 +297,7 @@ test('FISH_ACTION decline=true: świadoma rezygnacja z możliwego połowu -> din
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});

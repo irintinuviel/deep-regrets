@@ -48,7 +48,8 @@ export function sellFish(fish: FishCard, madnessTier: MadnessTier): SellResult {
  *  scoringu końcowym (p.22: "Fish in hand/mounted are scored by their printed
  *  Value modified by your current level on the Madness tracker"). */
 export function applyMadnessValue(fish: Pick<FishCard, 'value' | 'type'>, madnessTier: MadnessTier): number {
-  const baseValue = fish.value ?? 0;
+  if (fish.value == null) return 0; // brak nadrukowanej wartości (np. Whispering Skull) to nie to samo co 0 (Orca)
+  const baseValue = fish.value;
   const modifier = fish.type === 'foul' ? madnessTier.foulValueMod : fish.type === 'fair' ? madnessTier.fairValueMod : 0;
   return Math.max(0, baseValue + modifier);
 }

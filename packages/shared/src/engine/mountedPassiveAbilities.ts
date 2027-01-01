@@ -23,48 +23,32 @@ import { EngineError } from './errors';
  * dedykowanego kodu wykonawczego).
  */
 
-/**
- * ZGŁOSZONE SKORYGOWANIE: "chcę by Orca trafiała do ręki, ale nie dało
- * się jej sprzedać ani mountować ani się jej pozbyć" — dane Orca I
- * Eversquid mają JAWNIE zakodowane `PREVENT_SELL(SELF)`/`PREVENT_TROPHY
- * (SELF)` wewnątrz swojej sekwencji onCatch. Te dwie funkcje przeszukują
- * DSL drzewo REKURENCYJNIE (ten sam wzorzec co hasPreventSellSelf w
- * fishing.ts, gdzie dokładnie TA SAMA obecność `PREVENT_SELL` decyduje,
- * że te dwie konkretne karty NIE montują się automatycznie — trafiają do
- * ręki jak zwykła złowiona ryba, ale z TRWAŁYM zakazem sprzedaży/montażu,
- * egzekwowanym tutaj przez selling.ts/mounting.ts).
- */
-function hasCallSomewhereInTree(node: EffectNode | undefined, callName: string): boolean {
+function treeHas(node: EffectNode | undefined, matches: (call: Extract<EffectNode, { type: 'call' }>) => boolean): boolean {
   if (!node) return false;
-  if (node.type === 'call' && node.name === callName) return true;
-  if (node.type === 'sequence') return node.effects.some((e) => hasCallSomewhereInTree(e, callName));
-  if (node.type === 'call') return node.args.some((a) => a.kind === 'effect' && hasCallSomewhereInTree(a.value, callName));
-  return false;
+  if (node.type === 'sequence') return node.effects.some((e) => treeHas(e, matches));
+  if (node.type !== 'call') return false;
+  return matches(node) || node.args.some((a) => a.kind === 'effect' && treeHas(a.value, matches));
 }
 
-/** ZGŁOSZONE ROZSZERZENIE: "Iron coffin powinno być jak Orca — w ręce,
- *  non sellable, non mountable" — TA konkretna karta NIE MA PREVENT_SELL/
- *  PREVENT_TROPHY w danych (w przeciwieństwie do Orca/Eversquid), ale
- *  user WPROST prosi o TĘ SAMĄ semantykę. Rozpoznawana PO NAZWIE, obok
- *  wykrywania wzorca w danych — patrz analogiczny komentarz w fishing.ts
- *  (hasPreventSellSelf, gdzie ta sama nazwa jest sprawdzana dla
- *  wyłączenia automatycznego montowania). */
-export function fishHasPreventSell(fish: Pick<FishCard, 'abilities' | 'name'>): boolean {
-  return fish.name === 'Iron Coffin' || hasCallSomewhereInTree(fish.abilities?.onCatch, 'PREVENT_SELL');
+const mountsToPlayer = (node: EffectNode | undefined) => treeHas(node, (c) => c.name === 'MOUNT_TO_PLAYER' || c.name === 'DISPLAY_FACE_UP');
+
+/** MOUNT_TO_PLAYER(SELF) i DISPLAY_FACE_UP (Parasitic Larvae) znaczą to samo: karta zostaje przy graczu na stałe (attachedFish). */
+export function attachesToPlayer(fish: Pick<FishCard, 'abilities'>): boolean {
+  return mountsToPlayer(fish.abilities?.onCatch) || mountsToPlayer(fish.abilities?.onReveal);
 }
 
-export function fishHasPreventTrophy(fish: Pick<FishCard, 'abilities' | 'name'>): boolean {
-  return fish.name === 'Iron Coffin' || hasCallSomewhereInTree(fish.abilities?.onCatch, 'PREVENT_TROPHY');
+/** Zdolności obowiązkowe, których nie można zignorować nawet z Rod of the Dead:
+ *  przyczepienie karty do gracza i rekiny zjadające małą rybę. */
+export function isMandatoryAbility(node: EffectNode | undefined): boolean {
+  return mountsToPlayer(node)
+    || treeHas(node, (c) => c.name === 'DISCARD_FISH' && c.args.some((a) => a.kind === 'condition' && a.key === 'SIZE'));
 }
 
-function hasMountedFishNamed(player: PlayerEngineState, name: string): boolean {
-  return player.mountedFish.some((m) => m.fish.name === name);
-}
+export const fishHasPreventSell = attachesToPlayer;
+export const fishHasPreventTrophy = attachesToPlayer;
 
-/** ZGŁOSZONE SKORYGOWANIE: Orca/Eversquid NIE SĄ już zamontowane (patrz
- *  wyżej) — sprawdzamy obecność W RĘCE zamiast wśród zamontowanych ryb. */
-function hasHandFishNamed(player: PlayerEngineState, name: string): boolean {
-  return player.handFish.some((f) => f.name === name);
+function hasAttachedFishNamed(player: PlayerEngineState, name: string): boolean {
+  return player.attachedFish.some((f) => f.name === name);
 }
 
 /** Whispering Skull (p.27 Appendix): "This can't be sold and has no Value.
@@ -73,8 +57,8 @@ function hasHandFishNamed(player: PlayerEngineState, name: string): boolean {
  *  `ONCE_PER_TURN(MAY(PEEK_FISH))`. Czysty podgląd, bez żadnej decyzji
  *  następczej (w przeciwieństwie do Can of Worms). */
 export function canUseWhisperingSkullPeek(player: PlayerEngineState, alreadyUsedThisTurn: boolean): void {
-  if (!hasMountedFishNamed(player, 'Whispering Skull')) {
-    throw new EngineError('Whispering Skull is not mounted');
+  if (!hasAttachedFishNamed(player, 'Whispering Skull')) {
+    throw new EngineError('You do not have the Whispering Skull');
   }
   if (alreadyUsedThisTurn) {
     throw new EngineError('Whispering Skull was already used this turn');
@@ -108,10 +92,7 @@ export function offerIronCoffinRegretTrade(
   target: PlayerEngineState,
   targetMaxDice: number,
 ): void {
-  // ZGŁOSZONE ROZSZERZENIE: "Iron coffin powinno być jak Orca — w ręce"
-  // — TA karta jest teraz TRWALE w handFish (fishing.ts, hasPreventSellSelf
-  // + jawne sprawdzenie nazwy), nie w mountedFish.
-  if (!hasHandFishNamed(player, 'Iron Coffin')) {
+  if (!hasAttachedFishNamed(player, 'Iron Coffin')) {
     throw new EngineError('You do not have the Iron Coffin');
   }
   const [a, b] = regretIndices;
@@ -158,23 +139,6 @@ export function acceptIronCoffinTrade(
   return values;
 }
 
-/** Rejestr kart niewykonywanych przez generyczny DSL — patrz analogiczny
- *  rejestr BESPOKE_ITEM_IDS w mounting.ts. Nazwa historyczna: Whispering
- *  Skull WCIĄŻ jest zamontowana (mountedFish), ale Iron Coffin i Orca są
- *  teraz TRWALE w ręce (handFish) — patrz fishing.ts, hasPreventSellSelf. */
-export const BESPOKE_MOUNTED_PASSIVE_FISH_NAMES: readonly string[] = ['Whispering Skull', 'Iron Coffin', 'Orca'];
-
-/** ZGŁOSZONE ROZSZERZENIE: "Orca, whispering skull, iron coffin i inne
- *  ryby mount_to-player nie liczą się do licznika difficulty ryby Sub
- *  Matriarch" — te trzy karty (jedyne z wzorcem MOUNT_TO_PLAYER, które
- *  faktycznie SIEDZĄ w handFish — Whispering Skull i Amulet of Agartha
- *  są zamontowane, więc nigdy nie trafiają do liczenia w pierwszej
- *  kolejności) muszą być WYKLUCZONE z COUNT(HAND, TYPE:FISH) — semantycznie
- *  nie są "prawdziwą" złowioną rybą czekającą na sprzedaż/zjedzenie,
- *  tylko trwałym, permanentnym wyposażeniem, które przypadkiem fizycznie
- *  leży w tej samej strukturze danych. */
-export const PERMANENT_HAND_FISH_NAMES: readonly string[] = ['Orca', 'Iron Coffin', 'Eversquid'];
-
 /**
  * Orca (onCatch, Depth II): MODIFIER:PASSIVE(PREVENT_SELL(SELF),
  * PREVENT_TROPHY(SELF), MODIFY_DIFFICULTY(TARGET:FOUL_FISH, -1)).
@@ -182,15 +146,7 @@ export const PERMANENT_HAND_FISH_NAMES: readonly string[] = ['Orca', 'Iron Coffi
  * Orca" — ten sam wcześniej całkowicie nieobsłużony wzorzec MODIFIER:PASSIVE
  * co Iron Coffin/Whispering Skull.
  *
- * PREVENT_SELL(SELF)/PREVENT_TROPHY(SELF): ZGŁOSZONE SKORYGOWANIE — Orca
- * (i Eversquid, z analogicznymi danymi) NIE montują się już automatycznie
- * (patrz fishing.ts, hasPreventSellSelf) — trafiają do RĘKI jak zwykła
- * złowiona ryba, ale TRWALE zablokowane przed sprzedażą/montażem/
- * pozbyciem się (egzekwowane w selling.ts/mounting.ts, patrz
- * fishHasPreventSell/fishHasPreventTrophy w tym pliku). `Orca` NIE MOŻE
- * już nigdy trafić do mountedFish, więc isProtectedFromTrophyDiscard
- * (dotyczący WYŁĄCZNIE zamontowanych trofeów) jest dla niej odtąd
- * bezprzedmiotowy — świadomie WYCOFANE z listy poniżej.
+ * Orca leży w attachedFish, więc nigdy nie jest trofeum do odrzucenia.
  */
 export function isProtectedFromTrophyDiscard(_fishName: string): boolean {
   return false;
@@ -198,32 +154,31 @@ export function isProtectedFromTrophyDiscard(_fishName: string): boolean {
 
 /**
  * MODIFY_DIFFICULTY(TARGET:FOUL_FISH, -1) / (TARGET:FAIR_FISH, -1):
- * dopóki gracz MA Orca/Eversquid W RĘCE (trwale, nigdy jej stamtąd nie
- * traci — patrz wyżej), WSZYSTKIE Foul/Fair Fish (odpowiednio) mają
+ * dopóki gracz MA Orca/Eversquid (attachedFish), WSZYSTKIE Foul/Fair Fish (odpowiednio) mają
  * Difficulty -1 dla tego gracza — trwały, ciągły efekt (w przeciwieństwie
  * do Porcupine Fish's MODIFY_DIFFICULTY(SELF,-2,DURATION:TURN), który
  * jest jednorazowy i tylko na TĘ turę).
  */
 export function orcaFoulFishDifficultyBonus(player: PlayerEngineState, fishType: 'fair' | 'foul' | null): number {
   if (fishType !== 'foul') return 0;
-  return hasHandFishNamed(player, 'Orca') ? -1 : 0;
+  return hasAttachedFishNamed(player, 'Orca') ? -1 : 0;
 }
 
 /** Analogicznie do orcaFoulFishDifficultyBonus, ale dla Eversquid
  *  (Fair Fish zamiast Foul Fish). */
 export function eversquidFairFishDifficultyBonus(player: PlayerEngineState, fishType: 'fair' | 'foul' | null): number {
   if (fishType !== 'fair') return 0;
-  return hasHandFishNamed(player, 'Eversquid') ? -1 : 0;
+  return hasAttachedFishNamed(player, 'Eversquid') ? -1 : 0;
 }
 
 
 
-/** Gloom Orphan i Parasitic Larvae w ręce: przy każdym dobieraniu Regret
+/** Gloom Orphan i Parasitic Larvae (przy graczu): przy każdym dobieraniu Regret
  *  dobierasz o 1 więcej za każdą z tych ryb.
  *  Gdy talia i odrzucone są puste, gracz jest „winien” kartę: bierze losową od
  *  innego gracza (rozstrzyga GameRoom, bo wybór należy do gracza). */
 export function drawRegretsForPlayer(pile: RegretDrawPile, player: PlayerEngineState, count: number): void {
-  const extra = ['Gloom Orphan', 'Parasitic Larvae'].filter((name) => hasHandFishNamed(player, name)).length;
+  const extra = player.attachedFish.filter((f) => f.name === 'Gloom Orphan' || f.name === 'Parasitic Larvae').length;
   const total = count > 0 ? count + extra : 0;
   for (let i = 0; i < total; i++) {
     if (pile.drawPile.length + pile.discardPile.length > 0) drawRegret(pile, player.regretHand);

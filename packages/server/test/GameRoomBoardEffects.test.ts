@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { FISH_CARDS, ITEM_CARDS } from '@deep-regrets/shared';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 27100;
 const card = (name: string): any => structuredClone(FISH_CARDS.find((f) => f.name === name)!);
@@ -13,6 +14,7 @@ async function withGame(run: (g: any) => Promise<void>) {
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room: any = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const clients = [await colyseus.connectTo(room), await colyseus.connectTo(room)];
     const inbox: Record<string, any[]> = {};
     clients.forEach((c) => c.onMessage('*', (type: any, msg: any) => ((inbox[`${c.sessionId}:${type}`] ??= []).push(msg))));
@@ -147,7 +149,9 @@ test('Sloty karty gracza: samomontująca się ryba i wyrzucony sprzęt od razu w
   g.engine.boatDepth = skull.depth;
   g.room.shoalStates[depthRow].revealed = skull;
   await g.send(g.me, 'FISH_ACTION', { shoalIndex: depthRow, diceIndices: [0, 1] });
-  assert.deepEqual([...pub.mountedFish].map((m: any) => [m.fishName, m.slotId]), [['Whispering Skull', 'mount_x2_a']]);
+  assert.equal(pub.mountedFish.length, 0);
+  assert.deepEqual(JSON.parse(pub.attachedFishJson).map((f: any) => f.name), ['Whispering Skull']);
+  assert.equal(pub.handFishCount, 0);
   assert.equal(pub.equippedRodId, rod.id);
   g.room.internal.get(g.me.sessionId).pendingItemDiscardChoice = { items: [{ id: rod.id, category: 'rod' }], consumesTurnOnResolve: false };
   await g.send(g.me, 'RESOLVE_ITEM_DISCARD_CHOICE', { itemId: rod.id, category: 'rod' });
@@ -187,6 +191,7 @@ test('Rzut o Life Preserver: tylko kości Fresh, czeka na wszystkich, remis od p
   const ea = g.room.internal.get(a);
   const die = (value: number) => ({ value, maxValue: 9, kind: 'player' });
   const clientOf = (id: string) => (id === g.me.sessionId ? g.me : g.other);
+  g.room.state.phase = 'refresh'; // tylko poranny rzut liczy się do Koła Ratunkowego
   const roll = async (candidates: any[], active: number[], totalB: number) => {
     g.room.state.pendingLifePreserverDeciderId = '';
     g.room.refreshRollTotals.clear();
@@ -239,6 +244,20 @@ test('Curious Spyglass i Halley\'s Diving Bell działają, a karta bez skutku ni
   assert.equal(g.room.state.players.get(g.me.sessionId).boatDepth, 2);
   await g.send(g.me, 'USE_SUPPLY', { supplyId: 'i008' });
   assert.deepEqual(g.engine.ownedSupplies.map((s: any) => s.name), ['Cloche']);
+}));
+
+test('Book of the Deep: 1 Regret i podgląd całego rzędu wybranej głębokości, bez zużycia tury', () => withGame(async (g) => {
+  g.engine.ownedSupplies = [supply('Book of the Deep')];
+  const before = g.engine.regretHand.length;
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: 'i036' });
+  assert.equal(g.last(g.me, 'USE_SUPPLY_RESULT').pendingRowPeek, true);
+  assert.equal(g.engine.regretHand.length, before + 1);
+  await g.send(g.me, 'RESOLVE_COLUMN_PEEK_CHOICE', { column: 2 });
+  const result = g.last(g.me, 'COLUMN_PEEK_RESULT');
+  assert.equal(result.line, 'row');
+  assert.deepEqual(result.fish.map((f: any) => f.id), ['6-a', '7-a', '8-a']);
+  assert.equal(g.last(g.other, 'COLUMN_PEEK_RESULT'), undefined);
+  assert.equal(g.active(), g.me.sessionId);
 }));
 
 test('Ostatnia kość NIE pasuje gracza: w swojej turze może zjeść rybę, odzyskać kość i łowić dalej', () => withGame(async (g) => {
@@ -320,6 +339,32 @@ test('Pusta talia Regret: karta przechodzi losowo od innego gracza', () => withG
   assert.equal(g.engine.owedRegrets, 0);
 }));
 
+test('Discard Regret bez "random": gracz wybiera kartę, każdy gracz swoją', () => withGame(async (g) => {
+  const other = g.room.internal.get(g.other.sessionId).engine;
+  const hand = () => [{ value: 1, text: 'a' }, { value: 5, text: 'b' }, { value: 2, text: 'c' }];
+  g.engine.regretHand = hand(); other.regretHand = hand();
+  g.engine.ownedSupplies = [supply('Cask Ale')];
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: g.engine.ownedSupplies[0].id });
+  assert.equal(g.last(g.me, 'REGRET_DISCARD_PENDING').count, 2);
+  assert.equal(g.engine.regretHand.length, 3, 'nic nie znika przed wyborem');
+  await g.send(g.me, 'RESOLVE_REGRET_DISCARD', { indices: [1, 1] });
+  assert.match(g.last(g.me, 'ERROR').message, /exactly 2/);
+  await g.send(g.me, 'PASS_TURN', {});
+  assert.match(g.last(g.me, 'ERROR').message, /which Regret/);
+  await g.send(g.me, 'RESOLVE_REGRET_DISCARD', { indices: [1, 2] });
+  assert.deepEqual(g.engine.regretHand.map((c: any) => c.value), [1]);
+  assert.equal(g.last(g.me, 'REGRET_DISCARD_PENDING').count, 0);
+  assert.equal(g.room.state.players.get(g.me.sessionId).regretCardCount, 1);
+
+  // Oarfish: wszyscy. Gracz z jedną kartą oddaje ją od razu, drugi wybiera.
+  g.room.shoalStates[0].hidden.push(structuredClone(FISH_CARDS.find((f: any) => f.name === 'Oarfish')));
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  assert.equal(g.engine.regretHand.length, 0);
+  assert.equal(g.last(g.other, 'REGRET_DISCARD_PENDING').count, 1);
+  await g.send(g.other, 'RESOLVE_REGRET_DISCARD', { indices: [1] });
+  assert.deepEqual(other.regretHand.map((c: any) => c.value), [1, 2]);
+}));
+
 test('Odświeżanie: aktywna kość też może być rzucona, a bez kości nic nie blokuje gracza', () => withGame(async (g) => {
   g.engine.ownedSupplies = [supply('Scotch Egg')];
   g.engine.spentDice = [];
@@ -354,6 +399,7 @@ test('Port: po dniu w Porcie nie można zostać w nim na kolejny dzień', () => 
   await g.send(g.me, 'PASS_TURN');
   await g.send(g.other, 'PASS_TURN');
   assert.equal(g.room.state.phase, 'declaration');
+  await g.send(g.other, 'DECLARE_INTENT', { location: 'sea' });
   await g.send(g.me, 'DECLARE_INTENT', { location: 'port' });
   assert.match(g.last(g.me, 'ERROR').message, /Port yesterday/);
 }));
@@ -403,7 +449,7 @@ test('Dokładna liczba kości obowiązuje też przy trudności 0', () => withGam
 test('Talia Regret ma 10 kart na gracza; Parasitic Larvae dodaje kartę', () => withGame(async (g) => {
   assert.equal(g.room.regretPile.drawPile.length, 20);
   const other = g.room.internal.get(g.other.sessionId).engine;
-  other.handFish = [card('Parasitic Larvae')];
+  other.attachedFish = [card('Parasitic Larvae')];
   g.room.shoalStates[0].hidden.push(card('Cax'));
   await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
   assert.equal(other.regretHand.length, 2);
@@ -412,10 +458,19 @@ test('Talia Regret ma 10 kart na gracza; Parasitic Larvae dodaje kartę', () => 
 test('Ostatnia ryba Shoala daje Regret także, gdy połów czeka na decyzję', () => withGame(async (g) => {
   g.room.shoalStates[0].hidden = [];
   g.room.shoalStates[0].revealed = { ...card('Tiger Shark'), difficulty: 0 };
-  g.engine.handFish = [{ ...plain('s'), size: 'small' }];
+  g.engine.handFish = ['s', 't'].map((id) => ({ ...plain(id), size: 'small' }));
   await g.send(g.me, 'FISH_ACTION', { shoalIndex: 0, diceIndices: [] });
   assert.equal(g.last(g.me, 'FISH_RESULT').outcome, 'pending_catch_fish_discard_choice');
   assert.equal(g.engine.regretHand.length, 1);
+}));
+
+test('Great White Shark: jedyna mała ryba znika bez pytania', () => withGame(async (g) => {
+  g.room.shoalStates[0].hidden.push({ ...card('Great White Shark'), depth: 1 });
+  g.engine.handFish = [{ ...plain('s'), size: 'small' }];
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  assert.equal(g.engine.handFish.length, 0);
+  assert.equal(g.last(g.me, 'FISH_EATEN').eatenFish.id, 's');
+  assert.equal(g.room.internal.get(g.me.sessionId).pendingCatchFishDiscardChoice, undefined);
 }));
 
 test('Rod of the Dead: gracz sam decyduje o reveal i catch', () => withGame(async (g) => {
@@ -504,7 +559,7 @@ test('Sprzęt: ostatni deklarujący morze może go założyć do swojej pierwsze
   await g.send(g.me, 'USE_ITEM_ABILITY', { itemId: REEL_DEEP.id });
   assert.equal(g.engine.boatDepth, 2);
   await g.send(g.me, 'EQUIP_REEL', { itemId: REEL_DEEP.id });
-  assert.match(g.last(g.me, 'ERROR').message, /Declaration/);
+  assert.match(g.last(g.me, 'ERROR').message, /before your first action/);
   assert.equal(g.engine.equippedReel.id, REEL_DEEP.id);
 }));
 
@@ -543,4 +598,74 @@ test('Siren odkryta z Głębokości III pyta też odkrywającego', () => withGam
   assert.ok(g.last(g.me, 'PENDING_SIREN_CHOICE'));
   await g.send(g.me, 'RESOLVE_SIREN_CHOICE', { accept: true });
   assert.equal(g.engine.boatDepth, 2);
+}));
+
+test('Podgląd bez zakrytych kart nie blokuje gry; przy dwóch podglądach i jednym Shoalu drugi przepada', () => withGame(async (g) => {
+  const peek = supply('Mermaid Eyes');
+  g.room.shoalStates.forEach((s: any, i: number) => { s.hidden = i === 4 ? [plain('x')] : []; if (i === 0) s.revealed = plain('r'); });
+  g.engine.ownedSupplies = [structuredClone(peek)];
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: peek.id });
+  await g.send(g.me, 'RESOLVE_PEEK_CHOICE', { shoalIndex: 4 });
+  assert.equal(g.last(g.me, 'RESOLVE_PEEK_CHOICE_RESULT').fish, null);
+  assert.equal(g.room.internal.get(g.me.sessionId).pendingPeekChoice, undefined);
+
+  g.room.shoalStates[4].hidden = [];
+  g.engine.ownedSupplies = [structuredClone(peek)];
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: peek.id });
+  assert.equal(g.room.internal.get(g.me.sessionId).pendingPeekChoice, undefined);
+  await g.send(g.me, 'PASS_TURN', {});
+  assert.equal(g.active(), g.other.sessionId);
+}));
+
+test('Znane karty: gracz widzi listę od wierzchu tylko tego, co podejrzał; cudze układanie ją kasuje', () => withGame(async (g) => {
+  const known = (c: any, i: number) => g.last(c, 'KNOWN_TOPS')?.shoals[i] ?? [];
+  g.engine.ownedSupplies = [supply('Diving Lantern'), supply('Curious Spyglass')];
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: supply('Curious Spyglass').id });
+  await g.send(g.me, 'RESOLVE_COLUMN_PEEK_CHOICE', { column: 1 });
+  assert.deepEqual([known(g.me, 1), known(g.me, 4), known(g.me, 0)], [['1-a'], ['4-a'], []]);
+  const other = g.room.internal.get(g.other.sessionId);
+  other.seenFish = new Set(['0-a', '1-a']);
+  g.room.shoalStates[0].hidden.unshift(plain('0-d')); g.room.hiddenBefore = [];
+  await g.send(g.me, 'USE_SUPPLY', { supplyId: supply('Diving Lantern').id });
+  await g.send(g.me, 'RESOLVE_SHOAL_SELECTION_FOR_REORDER', { shoalIndex: 0 });
+  assert.deepEqual(known(g.other, 0), ['0-a']);
+  await g.send(g.me, 'RESOLVE_SHOAL_REORDER_CHOICE', { newOrderIds: ['0-c', '0-a', '0-b'] });
+  assert.deepEqual(known(g.me, 0), ['0-c', '0-a', '0-b'], 'bez czwartej, niewidzianej karty');
+  assert.deepEqual(known(g.other, 0), []);
+  assert.deepEqual(known(g.other, 1), ['1-a']);
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  assert.deepEqual(known(g.me, 0), ['0-a', '0-b']);
+}));
+
+test('Po odkryciu ryby nie można spasować ani opuścić łodzi: trzeba ją złowić albo wziąć Dinka', () => withGame(async (g) => {
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  for (const type of ['PASS_TURN', 'ABANDON_SHIP']) {
+    await g.send(g.me, type);
+    assert.match(g.last(g.me, 'ERROR').message, /Catch the fish you revealed or take a Dink/);
+    assert.equal(g.active(), g.me.sessionId);
+    assert.equal(g.engine.location, 'sea');
+  }
+  const dinks = g.engine.handDinks.length;
+  await g.send(g.me, 'FISH_ACTION', { shoalIndex: 0, diceIndices: [0], decline: true });
+  assert.equal(g.engine.handDinks.length, dinks + 1);
+  assert.equal(g.active(), g.other.sessionId);
+
+  // Cudza odkryta ryba nie zobowiązuje: drugi gracz może spasować.
+  await g.send(g.other, 'PASS_TURN');
+  assert.equal(g.active(), g.me.sessionId);
+
+  // Bez kości nie ma czym zapłacić, więc pas jest dozwolony.
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 1 });
+  g.engine.freshDice = [];
+  const errors = g.last(g.me, 'ERROR');
+  await g.send(g.me, 'PASS_TURN');
+  assert.equal(g.last(g.me, 'ERROR'), errors);
+}));
+
+test('Nieobecny gracz z odkrytą rybą bierze Dinka, zamiast zatrzymać grę', () => withGame(async (g) => {
+  await g.send(g.me, 'REVEAL_FISH', { shoalIndex: 0 });
+  g.room.internal.get(g.me.sessionId).awaySince = Date.now() - 999_999;
+  g.room.playForAbsent();
+  assert.equal(g.engine.handDinks.length, 1);
+  assert.equal(g.active(), g.other.sessionId);
 }));

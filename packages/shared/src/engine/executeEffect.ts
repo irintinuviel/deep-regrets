@@ -2,7 +2,7 @@ import { EffectNode, EffectCall } from '../types/effects';
 import { FishSize, FishType } from '../types/common';
 import { FishCard } from '../types/fish';
 import { PlayerEngineState, RegretDrawPile, ShoalState } from './types';
-import { discardRegret } from './regretPile';
+import { discardRegret, requireRegretDiscard } from './regretPile';
 import { incrementDice } from './dice';
 import { gainFishbucks } from './economy';
 import { EngineError } from './errors';
@@ -567,8 +567,8 @@ function executeCall(node: EffectCall, ctx: ExecutionContext): ExecutionResult {
     }
     case 'DISCARD_REGRET': {
       const n = numArg(node) ?? 1;
-      const random = hasRandomArg(node);
-      for (let i = 0; i < n; i++) discardRegret(ctx.player.regretHand, ctx.regretPile, { random });
+      if (hasRandomArg(node)) for (let i = 0; i < n; i++) discardRegret(ctx.player.regretHand, ctx.regretPile, { random: true });
+      else requireRegretDiscard(ctx.player, ctx.regretPile, n);
       return { status: 'resolved' };
     }
     case 'INCREMENT_DICE': {

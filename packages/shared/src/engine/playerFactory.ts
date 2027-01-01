@@ -22,6 +22,7 @@ export function createFreshPlayerEngineState(id: string, rng: () => number = Mat
     spentDice: [],
     regretHand: [],
     handFish: [],
+    attachedFish: [],
     mountedFish: [],
     handDinks: [],
     ownedRods: [],

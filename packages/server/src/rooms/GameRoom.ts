@@ -19,6 +19,8 @@ import {
   mountFish,
   mountFishBatch,
   takeOwedRegret,
+  discardChosenRegrets,
+  regretsToChoose,
   mountFishOnCloche,
   scoreGame,
   getMadnessTier,
@@ -197,6 +199,8 @@ interface InternalPlayer {
   pendingRefreshDiceChoice?: { remaining: number; remainingEffects?: EffectNode[] };
   /** Wysłana graczowi oferta: od kogo może wziąć Regret (talia jest pusta). */
   regretStealOffered?: string;
+  /** Ile Regretów do odrzucenia pokazano graczowi w okienku wyboru. */
+  regretDiscardOffered?: number;
   /** ZGŁOSZONY BŁĄD (skorygowane): Lionfish i podobne (onReveal,
    *  CHOOSE_DICE(FRESH, 1, REROLL)) — gracz wybiera KTÓRĄ AKTYWNĄ (Fresh
    *  Pool) kość przerzucić, w PRZECIWIEŃSTWIE do pendingRefreshDiceChoice
@@ -277,7 +281,10 @@ interface InternalPlayer {
    *  jedzenia (Eyefish itd. — część turo-konsumującej FISH_ACTION/
    *  EAT_FISH), false dla Supply samodzielne (Mermaid Eyes/Book of the
    *  Deep — WOLNA akcja, p.10/17, NIE konsumuje tury). */
-  pendingPeekChoice?: { remaining: number; consumesTurnOnResolve: boolean };
+  /** Id zakrytych ryb, które ten gracz podejrzał i wie, gdzie leżą. */
+  seenFish?: Set<string>;
+  knownTopsSent?: string;
+  pendingPeekChoice?: { remaining: number; consumesTurnOnResolve: boolean; lastShoal?: number };
 }
 
 function flattenStateValue(value: unknown): string {
@@ -299,6 +306,9 @@ export function cleanPlayerName(raw: unknown): string {
   const allowed = raw.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim();
   return [...allowed].slice(0, 16).join('').trim();
 }
+
+/** Prywatne podglądy zakrytych kart (pole `fish`: jedna ryba albo lista). */
+const PEEK_RESULTS = new Set(['CAN_OF_WORMS_PEEK_RESULT', 'WHISPERING_SKULL_PEEK_RESULT', 'RESOLVE_PEEK_CHOICE_RESULT', 'COLUMN_PEEK_RESULT', 'SHOAL_REORDER_PEEK_RESULT']);
 
 /**
  * GAME ROOM — pełna gra turowa. Egzekwuje: kolejność tur/fazy dnia
@@ -327,6 +337,7 @@ export class GameRoom extends Room<GameStatePublic> {
   private finalScores: unknown = null;
   /** Po tym czasie serwer gra za nieobecnego (odpowiada na decyzje i pasuje). */
   awayMs = 60_000;
+  private hiddenBefore: Set<string>[] = [];
   /** Po tym czasie bez żadnego gracza pokój znika. */
   abandonedMs = 10 * 60_000;
   private regretPile: RegretDrawPile = { drawPile: [], discardPile: [] };
@@ -343,7 +354,7 @@ export class GameRoom extends Room<GameStatePublic> {
   private refreshRollTotals: Map<string, number> = new Map();
   private internal = new Map<string, InternalPlayer>();
   private actor: Actor<typeof dayPhaseMachine> | null = null;
-  private declaredThisPhaseDay = 0;
+  private rolledDay = 0; // dzień, dla którego rozpoczęto już rzut kośćmi
   private declaredThisPhase = new Set<string>();
 
   onCreate() {
@@ -384,46 +395,15 @@ export class GameRoom extends Room<GameStatePublic> {
         if (flattenStateValue(this.actor!.getSnapshot().value) !== 'declaration') {
           throw new EngineError('This is not the declaration phase');
         }
+        if (this.state.declaringPlayerId !== client.sessionId) {
+          throw new EngineError(`${this.state.players.get(this.state.declaringPlayerId)?.name || 'Another player'} chooses first`);
+        }
         // `location` to wciąż wczorajsze miejsce: po dniu w Porcie trzeba wypłynąć.
         if (msg.location === 'port' && p.location === 'port') {
           throw new EngineError('You were in Port yesterday, so today you must go to sea');
         }
-        // Life Preserver (p.8-9): zwycięzca rzutu w Refresh musi zdecydować,
-        // komu go dać, ZANIM cokolwiek innego się wydarzy — w tym zanim
-        // zadeklaruje Sea/Port na ten dzień. Skoro ALL_DECLARED wymaga
-        // deklaracji WSZYSTKICH graczy, to naturalnie blokuje start dnia dla
-        // WSZYSTKICH, dopóki zwycięzca nie rozstrzygnie — dokładnie jak przy
-        // fizycznym stole, gdzie inni gracze i tak by na to poczekali.
-        // UWAGA: to CELOWO OSOBNE sprawdzenie od requireNoPendingDecisions —
-        // Life Preserver ma sens TYLKO jako brama "na start dnia", nie jako
-        // ogólna blokada FISH_ACTION/SELL_FISH/etc (to by niepotrzebnie
-        // blokowało normalne akcje graczy, którzy nic wspólnego z Life
-        // Preserver nie mają, i to praktycznie CAŁY dzień, skoro rzut
-        // odbywa się raz dziennie w Refresh).
-        if (this.state.pendingLifePreserverDeciderId === client.sessionId) {
-          throw new EngineError('Give away the Life Preserver first');
-        }
-        // Muster Your Courage (p.8): OBOJE kroki Refresh (który dotyczy
-        // WSZYSTKICH graczy, nie tylko zwycięzcy rzutu) muszą być
-        // rozstrzygnięte, zanim gracz zadeklaruje Sea/Port — inaczej jego
-        // pule kości byłyby wciąż nieustalone w momencie, gdy zacznie
-        // wydawać kości na akcje.
-        const refreshPending = this.internal.get(client.sessionId)?.pendingRefreshChoice;
-        if (refreshPending) {
-          // Wysyłamy AKTUALNY stan oczekującego wyboru RAZEM z błędem — bez
-          // tego klient/test, który przegapił oryginalną wiadomość (np.
-          // przez akcję innego gracza kończącą dzień), nie
-          // miałby jak się dowiedzieć, na jakim jest etapie.
-          client.send('REFRESH_CHOICE_PENDING', refreshPending.stage === 'select_active'
-            ? { stage: 'select_active', candidates: refreshPending.candidates, freshCount: refreshPending.freshCount, rerolledFreshIndices: refreshPending.rerolledFreshIndices, maxDice: refreshPending.maxDice }
-            : { stage: 'select_reroll', freshDice: p.freshDice, spentDiceCount: p.spentDice.length, maxDice: refreshPending.maxDice });
-          throw new EngineError('Finish your dice Refresh first');
-        }
-        // Man O' War z POPRZEDNIEGO dnia mógł zostać nierozstrzygnięty (gracz
-        // spasował zamiast wybrać przeciwnika, patrz komentarz przy
-        // pendingOpponentChoiceShoalIndex) — blokujemy start NOWEGO dnia,
-        // żeby decyzja nie przepadła bezpowrotnie.
         this.requireNoPendingDecisions(client.sessionId);
+        if (msg.location === 'sea' && p.location === 'sea') this.note(client.sessionId, 'stays at Sea');
         p.location = msg.location;
         pub.location = msg.location;
 
@@ -449,27 +429,11 @@ export class GameRoom extends Room<GameStatePublic> {
 
         this.internal.get(client.sessionId)!.equipOpen = msg.location === 'sea';
         this.actor!.send({ type: 'DECLARE_INTENT', playerId: client.sessionId, location: msg.location });
-        // ZGŁOSZONY BŁĄD ("chociaż wszyscy zadeklarowali mam cały czas:
-        // czekasz na pozostałych graczy... jako drugi gracz nie mogę
-        // kliknąć deklaracji"): `declaredThisPhase` mogło zostać
-        // WYCZYSZCZONE przez processAutoPhases() PO tym, jak PIERWSZY gracz
-        // już do niego dodał swój wpis w TEJ SAMEJ turze zdarzeń (lazy reset
-        // przy `value === 'declaration' && declaredThisPhaseDay !== day`,
-        // wykonywany na WEJŚCIU KAŻDEGO wywołania processAutoPhases, nie
-        // tylko raz przy faktycznym przejściu fazy) — kasując właśnie dodany
-        // wpis PIERWSZEGO gracza, przez co DRUGI (i każdy kolejny) nigdy nie
-        // osiągał `size === playerOrder.length`, mimo że WSZYSCY faktycznie
-        // zadeklarowali. Naprawione: sprawdzamy i resetujemy dzień TU,
-        // BEZPOŚREDNIO przed dodaniem wpisu — deterministycznie, bez
-        // polegania na kolejności/liczbie wywołań processAutoPhases.
-        if (this.declaredThisPhaseDay !== this.actor!.getSnapshot().context.day) {
-          this.declaredThisPhase = new Set();
-          this.declaredThisPhaseDay = this.actor!.getSnapshot().context.day;
-        }
         this.declaredThisPhase.add(client.sessionId);
         if (this.declaredThisPhase.size === this.state.playerOrder.length) {
           this.actor!.send({ type: 'ALL_DECLARED' });
         }
+        this.syncDeclaringPlayer();
         this.processAutoPhases();
         this.applyPlugAtTurnStart();
       });
@@ -838,6 +802,7 @@ export class GameRoom extends Room<GameStatePublic> {
         const chosenClient = this.clientOf(msg.chosenPlayerId);
         if (chosenClient) this.sendYourHand(chosenClient, chosenInternal.engine);
         chosenClient?.send('FISH_GIVEN_TO_YOU', { fish, fromPlayerId: client.sessionId });
+        this.broadcast('FISH_GIVEN', { fish, fromPlayerId: client.sessionId, toPlayerId: msg.chosenPlayerId, chosen: true });
 
         // ZGŁOSZONY BŁĄD: brakowało tego wywołania — odkrywający wybrał już,
         // komu dać rybę (jedyne, na co czekał, patrz pending_opponent_choice
@@ -1107,6 +1072,7 @@ export class GameRoom extends Room<GameStatePublic> {
         const shoal = this.shoalStates[pending.shoalIndex];
         if (!shoal) throw new EngineError(`Unknown shoal: ${pending.shoalIndex}`);
         applyShoalReorderChoice(shoal, pending.peekedFish, msg.newOrderIds);
+        this.forgetFish(msg.newOrderIds, client.sessionId); // inni nie znają nowej kolejności
         internal.pendingShoalReorderChoice = undefined;
         client.send('SHOAL_REORDER_RESULT', { shoalIndex: pending.shoalIndex });
 
@@ -1136,6 +1102,7 @@ export class GameRoom extends Room<GameStatePublic> {
 
         const peeked = resolvePeekChoice(shoal);
         pending.remaining -= 1;
+        pending.lastShoal = msg.shoalIndex;
 
         if (pending.remaining <= 0) {
           internal.pendingPeekChoice = undefined;
@@ -1230,6 +1197,13 @@ export class GameRoom extends Room<GameStatePublic> {
         pub.clocheFishName = p.clocheFish?.name ?? '';
         pub.clocheFishValue = p.clocheFish?.value ?? 0;
         pub.clocheFishType = p.clocheFish?.type ?? '';
+      });
+    });
+
+    this.onMessage('RESOLVE_REGRET_DISCARD', (client, msg: { indices: number[] }) => {
+      this.withPlayer(client, (p, pub) => {
+        discardChosenRegrets(p, this.regretPile, msg.indices ?? []);
+        pub.regretCardCount = p.regretHand.length;
       });
     });
 
@@ -1412,11 +1386,12 @@ export class GameRoom extends Room<GameStatePublic> {
 
         const maxDice = getMadnessTier(p.regretHand.length).maxDice;
         const chosen = { spentIndices: msg.spentIndices ?? [], freshIndices: msg.freshIndices ?? [] };
-        const values = refreshChosenDice(p, chosen, Math.random, maxDice, pending.remaining).map((d) => d.value);
+        const dice = refreshChosenDice(p, chosen, Math.random, maxDice, pending.remaining).map((d) => ({ ...d }));
+        const values = dice.map((d) => d.value);
         this.syncPlayerDiceSchema(p, pub);
         internal.pendingRefreshDiceChoice = undefined;
         this.runEffectsAfterRefresh(client.sessionId, p, pub, pending.remainingEffects);
-        client.send('REFRESH_DICE_CHOICE_RESULT', { values });
+        client.send('REFRESH_DICE_CHOICE_RESULT', { values, dice });
       });
     });
 
@@ -1431,7 +1406,8 @@ export class GameRoom extends Room<GameStatePublic> {
         const pending = internal.pendingFreshDiceRerollChoice;
         if (!pending) throw new EngineError('No pending die to reroll');
 
-        const values = rerollChosenFreshDice(p, msg.freshIndices ?? [], Math.random, pending.remaining).map((d) => d.value);
+        const dice = rerollChosenFreshDice(p, msg.freshIndices ?? [], Math.random, pending.remaining).map((d) => ({ ...d }));
+        const values = dice.map((d) => d.value);
         this.syncPlayerDiceSchema(p, pub);
 
         const remainingEffects = pending.remainingEffects;
@@ -1448,7 +1424,7 @@ export class GameRoom extends Room<GameStatePublic> {
           }
           pub.regretCardCount = p.regretHand.length;
         }
-        client.send('FRESH_DICE_REROLL_CHOICE_RESULT', { values });
+        client.send('FRESH_DICE_REROLL_CHOICE_RESULT', { values, dice });
       });
     });
 
@@ -1818,6 +1794,10 @@ export class GameRoom extends Room<GameStatePublic> {
           // Paw, Cullen Skink) cicho by przepadał.
           const count = this.beginRefreshDice(client.sessionId, p, pub, result.count, result.remainingEffects);
           client.send('USE_SUPPLY_RESULT', { item: result.item, pendingRefreshDiceCount: count });
+        } else if (result.status === 'pending_row_peek_choice') {
+          // Book of the Deep: gracz wskazuje głębokość.
+          internal.pendingColumnPeekChoice = { item: result.item, line: 'row' };
+          client.send('USE_SUPPLY_RESULT', { item: result.item, pendingRowPeek: true });
         } else if (result.status === 'pending_column_peek_choice') {
           // ZGŁOSZONA NOWA MECHANIKA: Curious Spyglass — gracz musi jeszcze
           // wskazać, KTÓRĄ z 3 kolumn podejrzeć.
@@ -1917,6 +1897,8 @@ export class GameRoom extends Room<GameStatePublic> {
         if (toPub) toPub.hasLifePreserver = true;
         this.state.pendingLifePreserverDeciderId = '';
         this.broadcast('LIFE_PRESERVER_GIVEN', { fromPlayerId: client.sessionId, toPlayerId: msg.toPlayerId });
+        this.note(client.sessionId, `gives the Life Preserver to ${toPub?.name || 'another player'}`);
+        this.processAutoPhases();
       });
     });
 
@@ -1944,6 +1926,7 @@ export class GameRoom extends Room<GameStatePublic> {
       this.withPlayer(client, (p, pub) => {
         this.requireMyTurn(client.sessionId);
         this.requireNoPendingDecisions(client.sessionId);
+        this.requireRevealedFishResolved(client.sessionId);
         abandonShip(p);
         this.note(client.sessionId, 'abandons ship');
         pub.location = p.location;
@@ -1988,6 +1971,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // wiedział dlaczego) go blokował. Naprawione u ŹRÓDŁA: nie da się
         // już zakończyć dnia (spasować) z nierozstrzygniętym Refresh.
         this.requireNoPendingDecisions(client.sessionId);
+        this.requireRevealedFishResolved(client.sessionId);
         // Patrz komentarz przy grantSkipBonusForPassedPlayersBetween —
         // bonus NIE jest już przyznawany tutaj, natychmiast (skorygowane:
         // "za samo spasowanie nie ma bonusu"), tylko za faktyczne
@@ -2117,8 +2101,40 @@ export class GameRoom extends Room<GameStatePublic> {
   }
 
   private recordMessage(data: InternalPlayer, type: string, msg: unknown) {
-    if (type === 'YOUR_HAND' || type === 'ERROR') return;
+    if (type === 'YOUR_HAND' || type === 'ERROR' || type === 'KNOWN_TOPS') return;
+    this.rememberPeek(data, type, msg as any);
     (data.sent ??= []).push([type, structuredClone(msg)]);
+  }
+
+  private rememberPeek(data: InternalPlayer, type: string, msg: any) {
+    const shown = PEEK_RESULTS.has(type) ? [msg?.fish].flat() : [];
+    for (const fish of [...shown, ...(msg?.peekedFish ?? [])]) if (fish) (data.seenFish ??= new Set()).add(fish.id);
+  }
+
+  /** Każdy dostaje prywatnie nazwy kart od wierzchu Shoala w dół, dopóki je widział. */
+  private syncKnownTops() {
+    // Karta wtasowana z powrotem do Shoala: nikt już nie zna jego kolejności.
+    const inShoals = this.shoalStates.map((s) => new Set(s.hidden.map((f) => f.id)));
+    this.shoalStates.forEach((s, i) => {
+      const before = this.hiddenBefore[i];
+      if (before && s.hidden.some((f) => !before.has(f.id))) this.forgetFish(s.hidden.map((f) => f.id));
+    });
+    this.hiddenBefore = inShoals;
+    for (const [id, data] of this.internal) {
+      const shoals = this.shoalStates.map((s) => {
+        const names: string[] = [];
+        for (let i = s.hidden.length - 1; i >= 0 && data.seenFish?.has(s.hidden[i].id); i--) names.push(s.hidden[i].name);
+        return names;
+      });
+      const key = JSON.stringify(shoals);
+      if (key === data.knownTopsSent || (!data.knownTopsSent && !shoals.some((n) => n.length))) continue;
+      data.knownTopsSent = key;
+      this.clientOf(id)?.send('KNOWN_TOPS', { shoals });
+    }
+  }
+
+  private forgetFish(ids: string[], exceptPlayerId?: string) {
+    for (const [id, data] of this.internal) if (id !== exceptPlayerId) ids.forEach((fishId) => data.seenFish?.delete(fishId));
   }
 
   private recordMessages(client: Client) {
@@ -2132,7 +2148,7 @@ export class GameRoom extends Room<GameStatePublic> {
 
   /** Czy klient trzyma u siebie coś, co trzeba by mu odtworzyć po powrocie. */
   private hasOpenDecision(data: InternalPlayer): boolean {
-    if (data.regretStealOffered || data.revealedShoalIndexThisTurn !== undefined) return true;
+    if (data.regretStealOffered || data.regretDiscardOffered || data.revealedShoalIndexThisTurn !== undefined) return true;
     return Object.entries(data).some(([key, value]) =>
       key.startsWith('pending') && value !== undefined && value !== false && !(Array.isArray(value) && value.length === 0));
   }
@@ -2145,14 +2161,14 @@ export class GameRoom extends Room<GameStatePublic> {
     const replay = this.hasOpenDecision(data) ? [...(data.sent ?? [])] : [];
     data.sent = [];
     client.send('RESUMED', {
-      declared: this.declaredThisPhaseDay === this.state.day && this.declaredThisPhase.has(client.sessionId),
       whisperingSkullUsed: data.whisperingSkullUsedThisTurn === true,
-      equipOpen: data.equipOpen === true,
       shoalIndex: data.revealedShoalIndexThisTurn ?? data.pendingOpponentChoiceShoalIndex ?? null,
     });
     data.sent = [];
     this.sendYourHand(client, data.engine);
     for (const [type, msg] of replay) client.send(type, msg);
+    data.knownTopsSent = undefined;
+    this.syncKnownTops();
     if (this.finalScores) client.send('SCORE_RESULT', this.finalScores);
   }
 
@@ -2170,10 +2186,13 @@ export class GameRoom extends Room<GameStatePublic> {
       if (Date.now() - data.awaySince! < this.awayMs) continue;
       const phase = this.state.phase;
       let move = pendingAnswer(this, id);
-      if (!move && phase === 'declaration' && !(this.declaredThisPhaseDay === this.state.day && this.declaredThisPhase.has(id))) {
+      if (!move && phase === 'declaration' && this.state.declaringPlayerId === id) {
         move = ['DECLARE_INTENT', { location: 'sea' }];
       }
-      if (!move && phase.startsWith('action') && this.state.activePlayerId === id) move = ['PASS_TURN', {}];
+      if (!move && phase.startsWith('action') && this.state.activePlayerId === id) {
+        const shoalIndex = this.shoalToResolve(id);
+        move = shoalIndex === undefined ? ['PASS_TURN', {}] : ['FISH_ACTION', { shoalIndex, diceIndices: [0], decline: true }];
+      }
       if (move) (this as any).onMessageHandlers[move[0]](this.clientOf(id), move[1]);
     }
   }
@@ -2193,17 +2212,15 @@ export class GameRoom extends Room<GameStatePublic> {
         continue;
       }
       if (value === 'refresh') {
-        // ZGŁOSZONE SKORYGOWANIE: "pierwszego dnia gry nie powinno być
-        // Muster Your Courage (Refresh) czyli przerzucania wybranych
-        // kości! każdy zaczyna z kośćmi jakie mu wylosowało" — TA
-        // instrukcja NADPISUJE moją wcześniejszą interpretację
-        // rulebooka (patrz historia komentarzy w performMusterYourCourage
-        // niżej) — dzień 1 CAŁKOWICIE pomija interaktywny Refresh dla
-        // WSZYSTKICH graczy (isDayOne, niezależnie od liczby kości), ale
-        // Life Preserver WCIĄŻ się rozstrzyga na podstawie startowych,
-        // już wylosowanych wartości.
-        this.performMusterYourCourage();
+        // Dzień stoi, aż wszyscy rzucą kośćmi i zwycięzca rzutu odda Koło Ratunkowe.
+        if (this.rolledDay !== snapshot.context.day) {
+          this.rolledDay = snapshot.context.day;
+          this.declaredThisPhase.clear();
+          this.performMusterYourCourage();
+        }
+        if (this.refreshRollTotals.size < this.internal.size || this.state.pendingLifePreserverDeciderId) break;
         this.actor.send({ type: 'REFRESH_PHASE_DONE' });
+        this.syncDeclaringPlayer();
         continue;
       }
       // UWAGA: reset `declaredThisPhase` NIE odbywa się już tutaj — patrz
@@ -2220,6 +2237,25 @@ export class GameRoom extends Room<GameStatePublic> {
   }
 
   /** START phase (p.8): Red Sky at Morning + Market Fluctuations. */
+  /** W fazie deklaracji wybiera pierwszy gracz dnia, potem kolejni zgodnie z ruchem wskazówek zegara. */
+  private syncDeclaringPlayer() {
+    const { value, context } = this.actor!.getSnapshot();
+    const order = [...context.playerOrder.slice(context.firstPlayerIndex), ...context.playerOrder.slice(0, context.firstPlayerIndex)];
+    this.state.declaringPlayerId = flattenStateValue(value) === 'declaration'
+      ? order.find((id) => !this.declaredThisPhase.has(id)) ?? ''
+      : '';
+  }
+
+  /** Poranny rzut gracza jest gotowy. Przerzut po przybyciu do Portu się tu nie liczy. */
+  private finishDayRoll(playerId: string, engine: PlayerEngineState) {
+    if (this.state.phase !== 'refresh') return;
+    this.refreshRollTotals.set(playerId, candidateDiceTotal(engine.freshDice));
+    const pub = this.state.players.get(playerId);
+    if (pub) pub.hasRolled = true;
+    this.maybeResolveLifePreserverWinner();
+    this.processAutoPhases();
+  }
+
   private performStartPhaseEffects(day: number) {
     const players = [...this.internal.values()].map((v) => v.engine);
     const redSkyResult = performRedSkyAtMorning(day, this.shoalStates, players, this.tackleMarket!, Math.random);
@@ -2347,12 +2383,7 @@ export class GameRoom extends Room<GameStatePublic> {
     // żadnej realnej decyzji do podjęcia (nic we Fresh do opcjonalnego
     // przerzucenia i wszystko i tak zmieści się w aktywnej puli), pomijamy
     // okienko całkowicie.
-    if (engine.freshDice.length === 0 && totalDice <= maxDice) {
-      const candidates = rollRefreshCandidates(engine, [], Math.random);
-      applyActiveDiceSelection(engine, candidates, candidates.map((_, i) => i), maxDice);
-      if (pub) this.syncPlayerDiceSchema(engine, pub);
-      return;
-    }
+    if (totalDice === 0) return;
 
     internal.pendingRefreshChoice = { stage: 'select_reroll', maxDice };
     client.send('REFRESH_CHOICE_PENDING', {
@@ -2367,77 +2398,33 @@ export class GameRoom extends Room<GameStatePublic> {
   /** REFRESH phase (p.8): Muster Your Courage + Throw the Life Preserver. */
   private performMusterYourCourage() {
     this.refreshRollTotals.clear();
-    // ZGŁOSZONE SKORYGOWANIE: "pierwszego dnia gry nie powinno być Muster
-    // Your Courage (Refresh) czyli przerzucania wybranych kości! każdy
-    // zaczyna z kośćmi jakie mu wylosowało" — TO JEST OSTATECZNA,
-    // AUTORYTATYWNA INSTRUKCJA, nadpisująca MOJĄ wcześniejszą (błędną)
-    // interpretację rulebooka p.8 ("NOTE: Skip this phase on the first
-    // Day" pod START/DECLARATION, ale NIE pod REFRESH — wcześniej
-    // wywnioskowałem stąd, że Refresh dnia 1 WCIĄŻ jest interaktywny).
-    // Startowe 3 kości (createPlayerDie w playerFactory.ts) SĄ JUŻ
-    // wylosowane w momencie dołączenia gracza do gry — dnia 1 nie ma
-    // NIC do "odświeżenia" ani wyboru, wszystkie trafiają WPROST do Fresh
-    // Pool z wartościami, jakie gracz już ma. Life Preserver (p.8-9)
-    // WCIĄŻ się rozstrzyga — na podstawie TYCH (niezmienionych) wartości —
-    // bo to jest osobna mechanika, o której user nic nie wspomniał.
-    const isDayOne = this.actor?.getSnapshot().context.day === 1;
-    // ZNALEZIONY BŁĄD PODCZAS NAPRAWY: poprzednia wersja tego warunku
-    // stosowała pominięcie DLA KAŻDEGO dnia w grze solo, nie tylko dnia 1 —
-    // psując normalny, interaktywny Refresh w dniach 2+ (gdzie WCIĄŻ ma
-    // sens, np. optymalizacja kości pod łowienie, niezależnie od Life
-    // Preserver). Gra SOLO (1 gracz) TYLKO W DNIU 1: Life Preserver nigdy
-    // nie ma zastosowania (wymaga rywalizacji — patrz
-    // maybeResolveLifePreserverWinner, `playerOrder.length >= 2`) — jedyny
-    // powód, dla którego interaktywny wybór dnia 1 miałby realne znaczenie
-    // strategiczne. Auto-rozstrzygamy po cichu TYLKO wtedy, żeby nie
-    // zaskakiwać pojedynczego gracza oknem wyboru bez żadnej faktycznej
-    // stawki W TYM KONKRETNYM dniu.
-    const isSoloDayOne = this.state.playerOrder.length < 2 && isDayOne;
-    for (const [sessionId, { engine }] of this.internal.entries()) {
-      const maxDice = getMadnessTier(engine.regretHand.length).maxDice;
-      const internal = this.internal.get(sessionId)!;
-      const totalDice = engine.freshDice.length + engine.spentDice.length;
-
-      // Na wyraźne żądanie: jeśli NIE MA żadnych kości Fresh dostępnych do
-      // (opcjonalnego) przerzucenia (nic do wyboru w etapie 1) ORAZ
-      // całkowita liczba kości NIE przekracza limitu Max Dice (więc i tak
-      // WSZYSTKIE trafiłyby do aktywnej puli, nic do wyboru w etapie 2),
-      // pomijamy okienko CAŁKOWICIE — auto-rozstrzygamy po cichu: obowiązkowy
-      // przerzut Spent Pool, wszystko od razu aktywne. Gracz i tak nie miałby
-      // żadnej realnej decyzji do podjęcia w żadnym z dwóch etapów.
-      //
-      // ZGŁOSZONE SKORYGOWANIE: `isDayOne` (WSZYSCY gracze, nie tylko solo)
-      // dodane jako TRZECI, NIEZALEŻNY warunek auto-rozstrzygnięcia — dla
-      // dnia 1 NIE MA żadnej interakcji, niezależnie od liczby kości.
-      if (isDayOne || isSoloDayOne || (engine.freshDice.length === 0 && totalDice <= maxDice)) {
-        const candidates = rollRefreshCandidates(engine, [], Math.random);
-        applyActiveDiceSelection(engine, candidates, candidates.map((_, i) => i), maxDice);
-        this.refreshRollTotals.set(sessionId, candidateDiceTotal(engine.freshDice));
-        const pub = this.state.players.get(sessionId);
-        if (pub) this.syncPlayerDiceSchema(engine, pub);
+    for (const [sessionId, internal] of this.internal) {
+      const { engine } = internal;
+      const pub = this.state.players.get(sessionId);
+      const hasDice = engine.freshDice.length + engine.spentDice.length > 0;
+      if (pub) pub.hasRolled = !hasDice;
+      if (!hasDice) {
+        this.refreshRollTotals.set(sessionId, 0);
         continue;
       }
-
+      // Dzień 1: kości startowe też czekają na pierwszy rzut, żaden wynik nie jest gotowy z góry.
+      if (this.rolledDay === 1) {
+        engine.spentDice.push(...engine.freshDice.splice(0));
+        if (pub) this.syncPlayerDiceSchema(engine, pub);
+      }
+      const maxDice = getMadnessTier(engine.regretHand.length).maxDice;
       internal.pendingRefreshChoice = { stage: 'select_reroll', maxDice };
-      const client = this.clientOf(sessionId);
-      // p.8: gracz musi zobaczyć SWOJE obecne kości (wartości), żeby
-      // zdecydować, które (opcjonalnie) dołączyć do przerzutu Spent Pool.
-      client?.send('REFRESH_CHOICE_PENDING', {
+      this.clientOf(sessionId)?.send('REFRESH_CHOICE_PENDING', {
         stage: 'select_reroll',
         freshDice: engine.freshDice,
         spentDiceCount: engine.spentDice.length,
         maxDice,
+        context: 'dayStart',
       });
     }
-    // Na wypadek, gdyby WSZYSCY gracze zostali auto-rozstrzygnięci powyżej
-    // (nikt nie miał żadnej decyzji do podjęcia) — interaktywny handler,
-    // który normalnie to sprawdza, nigdy by się wtedy nie odpalił.
     this.maybeResolveLifePreserverWinner();
   }
 
-  /** Etap 1 (p.8): gracz wskazał, które kości Fresh (opcjonalnie) dołączyć
-   *  do obowiązkowego przerzutu Spent Pool. Ustala pulę kandydatów, ale
-   *  NIE dotyka jeszcze faktycznych puli gracza (patrz refresh.ts). */
   /** Gdy WSZYSCY gracze skończyli etap 1 Refresh (mamy ich sumy rzutów —
    *  zarówno tych, którzy przeszli przez interaktywny wybór, jak i tych
    *  auto-rozstrzygniętych po cichu, bo nie mieli żadnego wyboru do
@@ -2480,6 +2467,7 @@ export class GameRoom extends Room<GameStatePublic> {
       if (!pending || pending.stage !== 'select_reroll') {
         throw new EngineError('You are not choosing dice to reroll');
       }
+      const spentCount = data.engine.spentDice.length;
       const candidates = rollRefreshCandidates(data.engine, freshIndicesToReroll, Math.random);
 
       // Na wyraźne żądanie: jeśli liczba kandydatów NIE przekracza limitu
@@ -2490,11 +2478,11 @@ export class GameRoom extends Room<GameStatePublic> {
       if (candidates.length <= pending.maxDice) {
         applyActiveDiceSelection(data.engine, candidates, candidates.map((_, i) => i), pending.maxDice);
         data.pendingRefreshChoice = undefined;
-        this.refreshRollTotals.set(client.sessionId, candidateDiceTotal(data.engine.freshDice));
         const pub = this.state.players.get(client.sessionId);
         if (pub) this.syncPlayerDiceSchema(data.engine, pub);
-        client.send('REFRESH_CHOICE_RESOLVED', {});
-        this.maybeResolveLifePreserverWinner();
+        const firstSpent = candidates.length - spentCount;
+        client.send('REFRESH_CHOICE_RESOLVED', { dice: candidates, rolled: candidates.map((_, i) => i).filter((i) => i >= firstSpent || freshIndicesToReroll.includes(i)) });
+        this.finishDayRoll(client.sessionId, data.engine);
         return;
       }
 
@@ -2515,6 +2503,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // BYŁA wybrana, tylko etykieta tego nie pokazywała).
         rerolledFreshIndices: freshIndicesToReroll,
         maxDice: pending.maxDice,
+        justRolled: true,
       });
       // ZGŁOSZONY BŁĄD: "pierwszego dnia nie ma muster your courage i
       // rerollowania i wyboru kości, jest tylko koło ratunkowe" —
@@ -2549,7 +2538,6 @@ export class GameRoom extends Room<GameStatePublic> {
       }
       applyActiveDiceSelection(data.engine, pending.candidates, activeIndices, pending.maxDice);
       data.pendingRefreshChoice = undefined;
-      this.refreshRollTotals.set(client.sessionId, candidateDiceTotal(data.engine.freshDice));
 
       const pub = this.state.players.get(client.sessionId);
       if (pub) this.syncPlayerDiceSchema(data.engine, pub);
@@ -2558,7 +2546,7 @@ export class GameRoom extends Room<GameStatePublic> {
       // — TU, PO zakończeniu CAŁEGO flow (oba etapy) tego gracza, jest
       // właściwe miejsce sprawdzić, czy WSZYSCY gracze już skończyli (a
       // nie zaraz po samym pierwszym etapie).
-      this.maybeResolveLifePreserverWinner();
+      this.finishDayRoll(client.sessionId, data.engine);
     } catch (err) {
       if (err instanceof EngineError) return this.sendError(client, err.message);
       // eslint-disable-next-line no-console
@@ -2641,6 +2629,17 @@ export class GameRoom extends Room<GameStatePublic> {
       // WIELU graczy naraz zamiast jednego.
       for (const [affectedPlayerId, eligibleFishIds] of Object.entries(outcome.perPlayer)) {
         const affectedInternal = this.internal.get(affectedPlayerId);
+        if (affectedInternal && eligibleFishIds.length === 1) {
+          // Jedyna mała ryba: nie ma czego wybierać.
+          const eaten = resolveCatchFishDiscardChoice(affectedInternal.engine, eligibleFishIds[0]);
+          delete outcome.perPlayer[affectedPlayerId];
+          const affectedPub = this.state.players.get(affectedPlayerId);
+          if (affectedPub) affectedPub.handFishCount = affectedInternal.engine.handFish.length;
+          const owner = this.clientOf(affectedPlayerId);
+          if (owner) this.sendYourHand(owner, affectedInternal.engine);
+          owner?.send('FISH_EATEN', { eatenFish: eaten, fish: outcome.fish });
+          continue;
+        }
         if (affectedInternal) affectedInternal.pendingCatchFishDiscardChoice = { eligibleFishIds, consumesTurnOnResolve: false };
         const affectedClient = this.clientOf(affectedPlayerId);
         affectedClient?.send('PENDING_FISH_DISCARD_CHOICE', { eligibleFishIds, causedByFishName: outcome.fish.name });
@@ -2776,6 +2775,14 @@ export class GameRoom extends Room<GameStatePublic> {
         takeOwedRegret(data.engine, this.internal.get(from)!.engine, Math.random);
       }
       data.regretStealOffered = undefined;
+      // Niewybrane do odrzucenia: najwyższe wartości, bo tylko one szkodzą w punktacji.
+      const engine = data.engine;
+      if (regretsToChoose(engine)) {
+        const byValue = engine.regretHand.map((_, i) => i).sort((a, b) => engine.regretHand[b].value - engine.regretHand[a].value);
+        discardChosenRegrets(engine, this.regretPile, byValue.slice(0, regretsToChoose(engine)));
+      }
+      if (data.regretDiscardOffered) this.clientOf(id)?.send('REGRET_DISCARD_PENDING', { count: 0 });
+      data.regretDiscardOffered = undefined;
     }
     const players = [...this.internal.values()].map((v) => v.engine);
     const regretHiddenValues: Record<string, number[]> = {};
@@ -2832,6 +2839,13 @@ export class GameRoom extends Room<GameStatePublic> {
         data.regretStealOffered = undefined;
         this.clientOf(id)?.send('REGRET_STEAL_PENDING', { count: 0, playerIds: [] });
       }
+      const toDiscard = regretsToChoose(data.engine);
+      if (toDiscard !== (data.regretDiscardOffered ?? 0)) {
+        data.regretDiscardOffered = toDiscard || undefined;
+        this.syncAfterRegretSteal(id);
+        this.clientOf(id)?.send('REGRET_DISCARD_PENDING', { count: toDiscard });
+      }
+      if (!toDiscard) data.engine.regretsToDiscard = 0;
     }
   }
 
@@ -2928,8 +2942,8 @@ export class GameRoom extends Room<GameStatePublic> {
 
   private requireCanEquip(playerId: string) {
     const phase = flattenStateValue(this.actor!.getSnapshot().value);
-    if (phase === 'declaration' || (phase.startsWith('action') && this.internal.get(playerId)?.equipOpen)) return;
-    throw new EngineError('Rods and reels can be equipped only during Declaration');
+    if (phase.startsWith('action') && this.state.activePlayerId === playerId && this.internal.get(playerId)?.equipOpen) return;
+    throw new EngineError('Rods and reels can be equipped only at sea, before your first action of the day');
   }
 
   /** Jawny opis ruchu dla wszystkich graczy (panel "What happened"). */
@@ -3065,6 +3079,25 @@ export class GameRoom extends Room<GameStatePublic> {
    *  karty, której już nie ma. Wywoływane TYLKO z akcji, które faktycznie
    *  mogą to unieważnić (FISH_ACTION, EAT_FISH, DECLARE_INTENT, PASS_TURN) —
    *  NIE z samych RESOLVE_*, które właśnie służą do rozstrzygnięcia. */
+  /** Shoal z rybą odkrytą w tej turze, którą gracz MUSI złowić albo wziąć za nią
+   *  Dinka (s. 11, PAY). Bez kości nie da się zapłacić, wtedy może spasować. */
+  private shoalToResolve(sessionId: string): number | undefined {
+    const internal = this.internal.get(sessionId);
+    const index = internal?.revealedShoalIndexThisTurn;
+    if (!internal || index === undefined) return undefined;
+    const p = internal.engine;
+    const shoal = this.shoalStates[index];
+    const canPay = p.location === 'sea' && p.freshDice.length > 0 && shoal.depth <= p.boatDepth
+      && (p.fishingColumn === undefined || index % 3 === p.fishingColumn);
+    return shoal.revealed && canPay ? index : undefined;
+  }
+
+  private requireRevealedFishResolved(sessionId: string) {
+    if (this.shoalToResolve(sessionId) !== undefined) {
+      throw new EngineError('Catch the fish you revealed or take a Dink first');
+    }
+  }
+
   private requireNoPendingDecisions(sessionId: string) {
     const internal = this.internal.get(sessionId);
     if (internal?.pendingEatChoice) {
@@ -3078,6 +3111,9 @@ export class GameRoom extends Room<GameStatePublic> {
     }
     if (internal?.regretStealOffered) {
       throw new EngineError('Take a Regret from another player first');
+    }
+    if (internal?.regretDiscardOffered) {
+      throw new EngineError('Choose which Regret to discard first');
     }
     if (internal?.pendingShoalReorderChoice) {
       throw new EngineError('Arrange the shoal cards first');
@@ -3267,6 +3303,7 @@ export class GameRoom extends Room<GameStatePublic> {
         // ręki (nazwy/efekty kart) nie, dopóki nie wyślemy jej jawnie.
         if (recipientClient) this.sendYourHand(recipientClient, recipientInternal.engine);
         recipientClient?.send('FISH_GIVEN_TO_YOU', { fish: outcome.fish, fromPlayerId: client.sessionId });
+        this.broadcast('FISH_GIVEN', { fish: outcome.fish, fromPlayerId: client.sessionId, toPlayerId: outcome.toPlayerId });
       }
     }
 
@@ -3337,6 +3374,7 @@ export class GameRoom extends Room<GameStatePublic> {
   private sendYourHand(client: Client, engine: PlayerEngineState) {
     client.send('YOUR_HAND', {
       handFish: engine.handFish,
+      attachedFish: engine.attachedFish,
       handDinks: engine.handDinks,
       ownedRods: engine.ownedRods,
       ownedReels: engine.ownedReels,
@@ -3351,8 +3389,8 @@ export class GameRoom extends Room<GameStatePublic> {
   }
 
   /** Trofea i sprzęt w slotach karty gracza. Wołane po KAŻDEJ akcji, bo
-   *  zmieniają je też efekty kart: Whispering Skull i Amulet of Agartha
-   *  montują się same, Claw Hammer zdejmuje trofea, Stoor Worm zabiera sprzęt. */
+   *  zmieniają je też efekty kart: Orca i podobne zostają przy graczu,
+   *  Claw Hammer zdejmuje trofea, Stoor Worm zabiera sprzęt. */
   private syncPlayerBoardSlots(p: PlayerEngineState, pub: PlayerPublicState) {
     pub.equipOpen = p.location === 'sea' && this.internal.get(p.id)?.equipOpen === true;
     pub.equippedRodId = p.equippedRod?.id ?? '';
@@ -3361,6 +3399,8 @@ export class GameRoom extends Room<GameStatePublic> {
     pub.equippedReelId = p.equippedReel?.id ?? '';
     pub.equippedReelName = p.equippedReel?.name ?? '';
     pub.equippedReelEffectDsl = p.equippedReel?.parsedDescription ? JSON.stringify(p.equippedReel.parsedDescription) : '';
+
+    pub.attachedFishJson = JSON.stringify(p.attachedFish);
 
     const key = (id: string, slotId: string) => `${id}@${slotId}`;
     const now = p.mountedFish.map((m) => key(m.fish.id, m.slotId)).join();
@@ -3404,8 +3444,10 @@ export class GameRoom extends Room<GameStatePublic> {
       this.forgetSettledMessages();
       fn(internal.engine, pub);
       this.settleImpossibleDiceChoices();
+      this.settleImpossiblePeek();
       this.settleOwedRegrets();
       this.endGameIfSeaEmpty();
+      this.syncKnownTops();
       this.syncPlayerBoardSlots(internal.engine, pub);
       this.sendYourHand(client, internal.engine);
     } catch (err) {
@@ -3434,6 +3476,17 @@ export class GameRoom extends Room<GameStatePublic> {
       if (reroll) client?.send('FRESH_DICE_REROLL_CHOICE_RESULT', { values: [] });
       if (client) this.sendYourHand(client, data.engine);
       if (increment?.consumesTurnOnResolve && id === this.state.activePlayerId) this.consumeTurn(id);
+    }
+  }
+
+  /** Nie ma (już) zakrytej karty do podejrzenia: podgląd przepada, zamiast blokować grę. */
+  private settleImpossiblePeek() {
+    for (const [id, data] of this.internal) {
+      const pending = data.pendingPeekChoice;
+      if (!pending || this.shoalStates.some((s, i) => s.hidden.length > 0 && !s.revealed && i !== pending.lastShoal)) continue;
+      data.pendingPeekChoice = undefined;
+      this.clientOf(id)?.send('RESOLVE_PEEK_CHOICE_RESULT', { fish: null, remaining: 0 });
+      if (pending.consumesTurnOnResolve && id === this.state.activePlayerId) this.consumeTurn(id);
     }
   }
 

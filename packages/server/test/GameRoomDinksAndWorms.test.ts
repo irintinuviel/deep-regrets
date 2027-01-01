@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26400;
 function sleep(ms: number): Promise<void> {
@@ -100,6 +101,7 @@ test('Can of Worms: PEEK zwraca prywatnie kartę i odwraca Can of Worms na dziś
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -131,6 +133,7 @@ test('Can of Worms: drugie PEEK tego samego dnia rzuca ERROR (już odwrócony)',
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -156,6 +159,7 @@ test('Can of Worms: RESOLVE z moveToBottom=true zmienia, co się odkryje przy na
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -191,6 +195,7 @@ test('Can of Worms: PEEK poza morzem (Port) rzuca ERROR', async () => {
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -250,6 +255,7 @@ test('Dinki: USE_DINK samodzielny (DISCARD_REGRET/DRAW_REGRET/brak efektu) — d
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -300,6 +306,7 @@ test('Dinki: FISH_ACTION z useDinkId — dink redukujący Difficulty ułatwia z�
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -392,6 +399,7 @@ test('Dinki: użycie dinka kosztowego (ADD_SHOP_COST) w kontekście FISH_ACTION 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});

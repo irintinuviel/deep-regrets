@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26700;
 function sleep(ms: number): Promise<void> {
@@ -221,6 +222,7 @@ test('given_away: Misery Stalker trafia do gracza z NAJWIĘKSZĄ liczbą kart Re
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     const clients = { [alice.sessionId]: alice, [bob.sessionId]: bob };
@@ -258,6 +260,7 @@ test("pending_opponent_choice: Man O' War -> RESOLVE_OPPONENT_CHOICE przekazuje 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     const clients = { [alice.sessionId]: alice, [bob.sessionId]: bob };
@@ -347,6 +350,7 @@ test('REGRESJA: onReveal ALL_PLAYERS(DRAW_REGRET) — WSZYSCY gracze dostają ka
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -393,6 +397,7 @@ test('REGRESJA: Man O\' War (pending_opponent_choice) BLOKUJE inne akcje odkrywa
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     const clients = { [alice.sessionId]: alice, [bob.sessionId]: bob };

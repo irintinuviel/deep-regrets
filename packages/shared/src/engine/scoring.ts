@@ -53,7 +53,7 @@ export function scoreGame(
     const madnessTier = getMadnessTier(player.regretHand.length);
 
     // Fish in hand (p.22, krok 1)
-    const handFishPoints = player.handFish.reduce((sum, f) => sum + applyMadnessValue(f, madnessTier), 0);
+    const handFishPoints = [...player.handFish, ...player.attachedFish].reduce((sum, f) => sum + applyMadnessValue(f, madnessTier), 0);
 
     // Mounted fish (p.22, krok 2) — z ewentualną karą za najwyższy Regret Value
     let mounted = player.mountedFish.map((m) => ({

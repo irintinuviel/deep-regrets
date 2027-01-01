@@ -787,13 +787,8 @@
         },
         {
           "type": "call",
-          "name": "PEEK_FISH",
-          "args": [
-            {
-              "kind": "number",
-              "value": 1
-            }
-          ]
+          "name": "PEEK_ROW",
+          "args": []
         }
       ]
     },

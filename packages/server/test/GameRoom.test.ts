@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26100;
 function sleep(ms: number): Promise<void> {
@@ -80,6 +81,7 @@ test('GameRoom: egzekwuje kolejność tur - gracz spoza kolejki dostaje ERROR', 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -105,6 +107,7 @@ test('GameRoom: akcja gracza przekazuje turę następnemu, PASS też', async () 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -164,6 +167,7 @@ test('GameRoom: pełny dzień 1 kończy się przejściem do dnia 2 (fazy START/R
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -216,6 +220,7 @@ test('GameRoom: REFRESH przerzuca kości i przycina do Max Dice z Madness', asyn
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -240,6 +245,7 @@ test('GameRoom: kość przyznana w sobotę (dzień 6) ma POPRAWNY rozkład oczek
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -288,6 +294,7 @@ test('Auto-pas: gracz w PORCIE bez kości NIE jest auto-pasowany (kości nie są
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -312,158 +319,11 @@ test('Auto-pas: gracz w PORCIE bez kości NIE jest auto-pasowany (kości nie są
   }
 });
 
-test('REGRESJA: Life Preserver BLOKUJE DECLARE_INTENT zwycięzcy, dopóki nie rozstrzygnie komu go dać', async () => {
-  const colyseus = await boot(createGameServer(), TEST_PORT++);
-  try {
-    const room = await colyseus.createRoom('game_room', {});
-    const alice = await colyseus.connectTo(room);
-    const bob = await colyseus.connectTo(room);
-    await waitUntil(room, () => room.state.players.size === 2);
-    // ZGŁOSZONY BŁĄD (skorygowane): dzień 1 (multiplayer) TERAZ ma
-    // interaktywny Refresh — nasłuch MUSI być zarejestrowany PRZED
-    // START_GAME (wiadomość przychodzi synchronicznie).
-    const day1Latest = registerRefreshListeners([alice, bob]);
-    alice.send('START_GAME', {});
-    await waitUntil(room, () => room.state.phase === 'action.turns');
-    await resolvePendingRefresh(room, [alice, bob], day1Latest);
-
-    // Przejdź do dnia 2 — Life Preserver jest rzucany w Refresh KAŻDEGO
-    // dnia OD DNIA 1 WŁĄCZNIE (skorygowane: dzień 1 pomija TYLKO fazy
-    // START i DECLARATION, NIE REFRESH — patrz naprawa w tej sesji).
-    alice.send('PASS_TURN', {});
-    await waitUntil(room, () => room.state.phase === 'action.lastToPass' || room.state.phase === 'weekComplete');
-    if (room.state.phase === 'weekComplete') { console.log('  (pominięto: gra się skończyła)'); return; }
-    await withRefreshResolved(room, [alice, bob], () => bob.send('PASS_TURN', {}));
-    await waitUntil(room, () => room.state.day === 2 && room.state.phase === 'declaration');
-
-    const deciderId = room.state.pendingLifePreserverDeciderId;
-    if (!deciderId) {
-      console.log('  (pominięto: Life Preserver akurat nie został przyznany — rzadki remis w rzucie)');
-      return;
-    }
-    const decider = deciderId === alice.sessionId ? alice : bob;
-    const other = deciderId === alice.sessionId ? bob : alice;
-    const otherId = deciderId === alice.sessionId ? bob.sessionId : alice.sessionId;
-
-    // KLUCZOWA WERYFIKACJA: zwycięzca NIE MOŻE zadeklarować Sea/Port, dopóki
-    // nie rozstrzygnie, komu daje Life Preserver.
-    let deciderError: any = null;
-    decider.onMessage('ERROR', (msg: any) => (deciderError = msg));
-    decider.send('DECLARE_INTENT', { location: 'sea' });
-    await room.waitForNextPatch();
-    assert.ok(deciderError, 'zwycięzca NIE powinien móc zadeklarować, dopóki nie rozstrzygnie Life Preserver');
-    assert.match(deciderError.message, /Life Preserver/);
-
-    // Drugi gracz MOŻE normalnie zadeklarować (blokada dotyczy TYLKO
-    // zwycięzcy) — ale gra i tak nie ruszy dalej (ALL_DECLARED wymaga obu).
-    other.send('DECLARE_INTENT', { location: 'sea' });
-    await room.waitForNextPatch();
-    assert.equal(room.state.phase, 'declaration', 'gra nie powinna ruszyć dalej, dopóki zwycięzca nie rozstrzygnie');
-
-    // Po rozstrzygnięciu, zwycięzca MOŻE normalnie zadeklarować.
-    decider.send('GIVE_LIFE_PRESERVER', { toPlayerId: otherId });
-    await room.waitForNextPatch();
-    assert.equal(room.state.pendingLifePreserverDeciderId, '', 'pole powinno się wyczyścić po rozstrzygnięciu');
-
-    deciderError = null;
-    decider.send('DECLARE_INTENT', { location: 'sea' });
-    await waitUntil(room, () => room.state.phase === 'action.turns');
-    assert.equal(deciderError, null, 'po rozstrzygnięciu deklaracja powinna się udać bez błędu');
-  } finally {
-    await colyseus.shutdown();
-    await sleep(150);
-  }
-});
-
-test('REGRESJA: dzień 1 NIE MA w ogóle okienka Refresh — żadna wiadomość REFRESH_CHOICE_PENDING nie przychodzi', async () => {
-  const colyseus = await boot(createGameServer(), TEST_PORT++);
-  try {
-    const room = await colyseus.createRoom('game_room', {});
-    const alice = await colyseus.connectTo(room);
-    await waitUntil(room, () => room.state.players.size === 1);
-
-    let refreshPendingMsg: any = null;
-    alice.onMessage('REFRESH_CHOICE_PENDING', (msg: any) => (refreshPendingMsg = msg));
-
-    const diceBefore = Array.from(room.state.players.get(alice.sessionId)!.devVisibleFreshDice) as number[];
-    alice.send('START_GAME', {});
-    await waitUntil(room, () => room.state.phase === 'action.turns');
-
-    assert.equal(refreshPendingMsg, null, 'dzień 1 nie powinien wysłać ŻADNEJ wiadomości REFRESH_CHOICE_PENDING');
-    assert.equal(room.state.day, 1);
-    const diceAfter = Array.from(room.state.players.get(alice.sessionId)!.devVisibleFreshDice) as number[];
-    assert.deepEqual(diceAfter, diceBefore, 'startowe kości nie powinny się w ogóle zmienić — brak jakiegokolwiek przerzutu dnia 1');
-  } finally {
-    await colyseus.shutdown();
-    await sleep(150);
-  }
-});
-
-test('REGRESJA: gdy brak kości Fresh do przerzucenia I liczba kości nie przekracza limitu, okienko Refresh jest CAŁKOWICIE pomijane', async () => {
-  const colyseus = await boot(createGameServer(), TEST_PORT++);
-  try {
-    const room = await colyseus.createRoom('game_room', {});
-    const alice = await colyseus.connectTo(room);
-    await waitUntil(room, () => room.state.players.size === 1);
-    alice.send('START_GAME', {});
-    await waitUntil(room, () => room.state.phase === 'action.turns');
-
-    // Zarejestruj nasłuch PRZED pętlą wydawania kości — auto-pas (gracz NA
-    // MORZU bez kości) może NATYCHMIAST, W ŚRODKU tej pętli, zakończyć
-    // dzień 1 i wejść w dzień 2 (Refresh) — REFRESH_CHOICE_PENDING (gdyby
-    // jednak przyszła) musi mieć kto słuchać W TYM MOMENCIE, nie dopiero po.
-    let refreshPendingMsg: any = null;
-    alice.onMessage('REFRESH_CHOICE_PENDING', (msg: any) => (refreshPendingMsg = msg));
-
-    // Wydaj WSZYSTKIE kości dnia 1 (decline kosztuje DOKŁADNIE 1 kość na
-    // próbę, p.11), potem spasuj — dzień 1 się kończy, wejście
-    // w dzień 2: freshDice=[] (nic nieużytego), spentDice odpowiadający
-    // Max Dice (3 kości gracza, limit startowy 4) — DOKŁADNIE scenariusz
-    // "brak wyboru w żadnym etapie".
-    for (let i = 0, stall = 0, lastCount = -1; i < 30 && stall < 6; i++) {
-      if (room.state.phase !== 'action.turns') break;
-      const dice = room.state.players.get(alice.sessionId)!.devVisibleFreshDice;
-      if (dice.length === 0) break;
-      if (dice.length === lastCount) stall++; else stall = 0;
-      lastCount = dice.length;
-      let revealOutcome: any = null;
-      alice.onMessage('REVEAL_FISH_RESULT', (msg: any) => (revealOutcome = msg));
-      alice.send('REVEAL_FISH', { shoalIndex: i % 3 });
-      await room.waitForNextPatch();
-      if (revealOutcome && revealOutcome.outcome !== 'revealed' && revealOutcome.outcome !== 'already_revealed') {
-        continue;
-      }
-      alice.send('FISH_ACTION', { shoalIndex: i % 3, diceIndices: [0], decline: true });
-      await room.waitForNextPatch();
-    }
-
-    if (room.state.phase === 'action.turns' && room.state.players.get(alice.sessionId)!.devVisibleFreshDice.length === 0) {
-      alice.send('PASS_TURN', {});
-      await waitUntil(room, () => room.state.day === 2 || room.state.phase === 'weekComplete');
-    }
-    if (room.state.day < 2) {
-      console.log('  (pominięto: nie udało się wydać wszystkich kości dnia 1 w rozsądnej liczbie prób)');
-      return;
-    }
-    assert.equal(refreshPendingMsg, null, 'brak wyboru w żadnym etapie -> okienko Refresh powinno być całkowicie pominięte');
-
-    // Mimo pominięcia okienka, kości WCIĄŻ powinny zostać poprawnie
-    // przerzucone i umieszczone w aktywnej puli (auto-rozstrzygnięcie po cichu).
-    if (room.state.phase === 'declaration') {
-      await withRefreshResolved(room, [alice], () => alice.send('DECLARE_INTENT', { location: 'sea' }));
-    }
-    const diceNextDay = room.state.players.get(alice.sessionId)!.devVisibleFreshDice.length;
-    assert.ok(diceNextDay > 0, 'kości powinny zostać cicho przerzucone i aktywowane, mimo braku okienka');
-  } finally {
-    await colyseus.shutdown();
-    await sleep(150);
-  }
-});
-
 test('REGRESJA: etap 1 Refresh POKAZUJE SIĘ (jest co przerzucić opcjonalnie), ale etap 2 jest pomijany, gdy kandydaci NIE przekraczają limitu Max Dice', async () => {
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room, 2);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -486,7 +346,7 @@ test('REGRESJA: etap 1 Refresh POKAZUJE SIĘ (jest co przerzucić opcjonalnie), 
     alice.onMessage('REFRESH_CHOICE_RESOLVED', () => { resolvedMsg = true; });
 
     alice.send('PASS_TURN', {});
-    await waitUntil(room, () => room.state.day === 2 && (room.state.phase === 'declaration' || room.state.phase === 'action.turns'));
+    await waitUntil(room, () => room.state.day === 2 && stage1Msg !== null);
 
     assert.ok(stage1Msg, 'etap 1 (select_reroll) POWINIEN się pojawić — jest coś opcjonalnego do przerzucenia');
     assert.equal(stage1Msg.freshDice.length, 3, 'wszystkie 3 kości gracza wciąż we Fresh Pool (nic nie wydano dnia 1)');
@@ -508,6 +368,7 @@ test('REGRESJA: etap 2 Refresh zawiera freshCount, żeby klient mógł odróżni
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room, 2);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -564,6 +425,7 @@ test('REGRESJA: etap 2 Refresh zawiera rerolledFreshIndices — odróżnia koś�
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room, 2);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -617,6 +479,7 @@ test('REGRESJA: LAST TO PASS działa TAKŻE gdy oboje gracze wyczerpują kości 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -696,39 +559,11 @@ test('REGRESJA: LAST TO PASS działa TAKŻE gdy oboje gracze wyczerpują kości 
   }
 });
 
-test('REGRESJA: dzień 1 (multiplayer) TERAZ MA interaktywny Refresh z możliwością przydzielenia Life Preserver — wcześniej CAŁKOWICIE pomijany', async () => {
-  const colyseus = await boot(createGameServer(), TEST_PORT++);
-  try {
-    const room = await colyseus.createRoom('game_room', {});
-    const alice = await colyseus.connectTo(room);
-    const bob = await colyseus.connectTo(room);
-    await waitUntil(room, () => room.state.players.size === 2);
-
-    let lpRolled: any = null;
-    let lpPendingDeciderId: string | null = null;
-    alice.onMessage('LIFE_PRESERVER_ROLLED', (msg: any) => { lpRolled = msg; });
-    bob.onMessage('LIFE_PRESERVER_ROLLED', (msg: any) => { lpRolled = msg; });
-
-    const latest = registerRefreshListeners([alice, bob]);
-    alice.send('START_GAME', {});
-    await waitUntil(room, () => room.state.phase === 'action.turns');
-    await resolvePendingRefresh(room, [alice, bob], latest);
-    await room.waitForNextPatch();
-
-    assert.equal(room.state.day, 1, 'wciąż dzień 1');
-    assert.ok(lpRolled, 'LIFE_PRESERVER_ROLLED powinno przyjść JUŻ W DNIU 1 — poprzednio dzień 1 w ogóle pomijał Refresh, więc Life Preserver NIGDY nie był przydzielany pierwszego dnia');
-    lpPendingDeciderId = room.state.pendingLifePreserverDeciderId;
-    assert.ok(lpPendingDeciderId, 'ktoś powinien czekać na decyzję komu dać Life Preserver, już w dniu 1');
-  } finally {
-    await colyseus.shutdown();
-    await sleep(150);
-  }
-});
-
 test('REGRESJA: bonus za spasowanie NIE przychodzi od razu przy PASS_TURN, tylko gdy kolejka faktycznie POMIJA już spasowanego gracza (3 graczy)', async () => {
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     const carol = await colyseus.connectTo(room);

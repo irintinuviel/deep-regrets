@@ -103,6 +103,12 @@
   .shoal .count { font-size: 28px; font-weight: bold; color: var(--accent); position: relative; z-index: 2; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
   .shoal .count small { font-size: 13px; color: var(--text-dim); display: block; font-weight: normal; }
   .shoal input { margin: 8px 0; }
+  /* Podejrzane karty od wierzchu, widoczne tylko dla gracza, który je widział. */
+  .known-tops { margin: 0 -10px 4px; font: 400 11px/1.3 'Alfa Slab One', Georgia, serif; color: var(--accent); -webkit-text-stroke: 2px #101c24; paint-order: stroke fill; letter-spacing: 0.02em; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); overflow-wrap: anywhere; }
+  .known-tops.many { text-align: left; }
+  .shoal:has(.known-tops) button { padding: 3px 9px; }
+  .shoal [data-peek-shoal], .shoal [data-whispering-skull-peek] { padding: 3px 7px; white-space: nowrap; }
+  .known-tops.many > div { padding-left: 1.2em; text-indent: -1.2em; }
   .shoal > div, .shoal > button { position: relative; z-index: 2; }
   /* Przyciski pod napisem DEPTH z rewersu, licznik kart na dole. */
   .shoal { padding-top: 28%; }
@@ -215,6 +221,9 @@
   #infoTip .madness-table .m-dice { background: #66695c; }
   #infoTip .madness-table .m-shops { background: #7a4a12; white-space: nowrap; }
   #infoTip .madness-table tr.now td { box-shadow: 0 -3px 0 var(--lime), 0 3px 0 var(--lime); }
+  #infoTip .dice-table td { white-space: nowrap; }
+  #infoTip .dice-sides { display: flex; gap: 6px; }
+  #infoTip .dice-sides .die { width: 30px; height: 42px; }
   .column-blocked { filter: grayscale(70%) brightness(0.5); }
   .depth-row.depth-unavailable .shoals { filter: grayscale(50%) brightness(0.55); }
   /* Wybór Shoala do podglądu: można wskazać każdą głębokość, więc nic nie jest przyciemnione. */
@@ -289,6 +298,16 @@
     background: url('/assets/board/port-bg-3x.jpg') center / 100% 100% no-repeat;
   }
   .port-shop { position: absolute; width: 13.4%; height: 13.8%; display: flex; flex-direction: column; }
+  /* Stragan Fish Monger na obrazku portu. */
+  #portPanel #fishMongerBtn {
+    position: absolute; left: 75.4%; top: 44.6%; width: 16.4%; height: 14%; margin: 0; padding: 0; display: flex; align-items: flex-end; justify-content: center;
+    background: transparent; border: 3px solid transparent; border-radius: 10px; box-shadow: none; transform: none;
+  }
+  #portPanel #fishMongerBtn:not(:disabled) { border-color: var(--lime); }
+  #portPanel #fishMongerBtn:not(:disabled):is(:hover, :focus-visible) { background: rgba(201,212,54,0.28); }
+  #portPanel #fishMongerBtn:disabled { opacity: 1; cursor: default; }
+  #fishMongerBtn span { margin-bottom: 4px; padding: 3px 12px; border-radius: 6px; background: var(--lime); color: #14202b; font-weight: bold; font-size: 14px; }
+  #fishMongerBtn:disabled span { background: rgba(8,18,24,0.8); color: #c9c3ad; }
   #rodShopButtons { left: 25.7%; top: 82.9%; }
   #reelShopButtons { left: 53.4%; top: 82.9%; }
   #supplyShopButtons { left: 80.5%; top: 83.2%; }
@@ -393,9 +412,32 @@
   .player-board.no-art .board-zone { border: 1px dashed rgba(255,255,255,0.55); border-radius: 1cqw; }
   .board-tucked { position: relative; container-type: inline-size; aspect-ratio: 100 / 15; overflow: hidden; }
   .player-card.own .board-tucked:first-child { aspect-ratio: 100 / 27; }
-  .tucked-card.planned { border: 2px dashed var(--lime); }
-  .tucked-card.planned img { opacity: 0.55; }
-  .tucked-card.planned span { background: var(--lime); color: var(--ink); }
+  .mount-slot {
+    position: absolute; top: 0; bottom: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 2px dashed var(--lime); border-radius: 1.4cqw 1.4cqw 0 0; background: rgba(200,214,46,0.14); color: var(--lime);
+    font-size: max(11px, 3cqw); box-shadow: none;
+  }
+  .mount-slot b { font-size: 1.05em; }
+  .mount-slot:hover:not(:disabled) { background: rgba(200,214,46,0.34); }
+  .mount-slot:disabled { opacity: 0.4; }
+  .player-board .board-mount { top: 0; width: 30.8%; height: 13.5%; padding: 0; background: none; border: 0.4cqw solid var(--lime); border-radius: 1cqw; box-shadow: none; }
+  .player-board .board-mount:hover { background: rgba(200,214,46,0.3); }
+  #mountModal .modal-box { max-width: min(1000px, 94vw); width: max-content; }
+  #mountSlots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  #mountSlots small { display: block; margin-top: 2px; font-size: 12px; font-weight: normal; }
+  #mountFishOptions { justify-content: center; max-height: 52vh; overflow-y: auto; padding: 4px; }
+  #mountFishOptions .mount-picked { outline: 4px solid var(--lime); }
+  .mount-footer { display: flex; gap: 10px; margin-top: 14px; }
+  .mount-footer button { flex: 1; padding: 12px; }
+  /* Karty przyczepione do gracza: odkryte, widzą je wszyscy. Klik pokazuje całą kartę. */
+  .attached-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .player-card .attached-list button {
+    position: relative; width: 74px; height: 104px; margin: 0; padding: 0; overflow: hidden; background: #14202b; border: 2px solid var(--paper); border-radius: 7px; box-shadow: none;
+  }
+  .player-card .attached-list button:is(:hover, :focus-visible) { border-color: var(--lime); transform: translateY(-3px); }
+  .attached-list img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .attached-list button span { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 3px 4px; font-size: 11px; line-height: 1.1; color: #fff; background: linear-gradient(transparent, rgba(8,18,24,0.92) 45%); }
+  .attached-worth { position: absolute; top: 3px; left: 3px; min-width: 20px; padding: 2px 4px; border-radius: 10px; background: #e8b93c; color: #14202b; font-size: 12px; text-align: center; }
   .trophy-price b { color: #1c6b2e; font-weight: 400; }
   .trophy-price b.lower, .trophy-price.at-risk b { color: #a01e20; }
   .trophy-price.at-risk b { color: #fff; }
@@ -558,6 +600,8 @@
     content: ''; position: absolute; left: -8%; right: -8%; top: 50%; height: 1.6cqw; margin-top: -0.8cqw;
     background: #ff5a4a; border-radius: 1cqw; transform: rotate(-38deg);
   }
+  .card-icons .icon-size { left: 50%; top: 15.5cqw; transform: translateX(-50%); padding: 0.8cqw 3cqw; border-radius: 2cqw; background: rgba(8,24,32,0.78); font-size: max(8.5px, 6.4cqw); font-weight: bold; line-height: 1.2; color: #fff; white-space: nowrap; }
+  .shoal .back-size { display: block; margin: 0 auto 3px; width: max-content; padding: 2px 9px; border-radius: 6px; background: rgba(8,24,32,0.78); color: #fff; font: bold 13px/1.25 'Arvo', Georgia, serif; }
   @container (max-width: 60px) { .card-icons > * { display: none; } }
   .card-badge {
     background: rgba(0,0,0,0.65); border-radius: 6px; padding: 2px 6px;
@@ -596,7 +640,13 @@
 
   /* Your cards: trzy stosy w jednej linii (same podglądy). Prawdziwe karty
      z przyciskami leżą w #cardViewer, który otwiera się po kliknięciu stosu. */
-  .card-stacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .card-stacks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .regretcard {
+    width: 200px; height: 336px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center;
+    color: #f6e6dc; background: radial-gradient(circle at 50% 22%, #a3262b, #4b0d14 75%); border: 4px solid #14202b; border-radius: 12px; box-shadow: inset 0 0 0 2px #d9683f;
+  }
+  .regretcard b { font: 400 64px/1 'Alfa Slab One', Georgia, serif; color: #f1e6c4; }
+  .regretcard p { margin: auto 0; font-size: 16px; line-height: 1.4; font-style: italic; }
   .card-stack {
     margin: 0; padding: 0; min-width: 0; width: 100%; text-align: left;
     background: none !important; border: 0 !important; box-shadow: none !important; cursor: pointer;
@@ -604,6 +654,10 @@
   .card-stack:disabled { cursor: default; opacity: 1; }
   .card-stack-header { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; white-space: nowrap; }
   .card-stack:not(:disabled):is(:hover, :focus-visible) .card-stack-header { color: var(--lime); }
+  .card-stack .card-stack-header { font-size: 12px; letter-spacing: 0; }
+  .card-stack-header > span { display: block; }
+  .stack-preview > .regretcard { position: absolute; top: 0; left: 0; width: 86%; height: auto; aspect-ratio: 25 / 42; padding: 12% 4px; gap: 0; border-width: 3px; }
+  .stack-preview > .regretcard b { font-size: 34px; } .stack-preview > .regretcard p { display: none; }
   .stack-preview { display: block; position: relative; width: 100%; aspect-ratio: 25 / 42; }
   .stack-preview.is-empty { border: 2px dashed rgba(241,230,196,0.3); border-radius: 12px; }
   .stack-preview > .fishcard, .stack-preview > .dinkcard, .stack-preview > .itemcard {
@@ -634,7 +688,6 @@
   .viewer-section .card-stack-cards > :has(.actions button[style*="outline"]) { outline: 4px solid var(--lime); }
   .viewer-footer { position: sticky; bottom: 14px; z-index: 5; display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 22px; }
   .viewer-footer button { width: auto !important; min-width: 150px; margin: 0 !important; }
-  #sellQueueOpenBtnContainer { display: contents; }
   .card-viewer.opening .card-stack-cards > * { animation: card-deal 0.28s ease-out backwards; }
   @keyframes card-deal { from { transform: translateY(60px) scale(0.7); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .card-viewer.opening .card-stack-cards > * { animation: none; } }
@@ -738,6 +791,34 @@
      z-index niż zwykłe modale, żeby był widoczny nawet nad nimi (choć w
      praktyce dzień zaczyna się w fazie Declaration, gdzie inne modale i
      tak nie powinny być otwarte). */
+  .day-roll-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px; border-bottom: 2px dashed var(--paper-dark); }
+  .day-roll-row.highest { background: var(--lime); border: 3px solid var(--ink); border-radius: 9px 14px 8px 12px; }
+  .day-roll-row .roll-name { width: 110px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-roll-row .roll-dice { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; }
+  .day-roll-row .die { width: 32px; height: 45px; }
+  .day-roll-row .roll-total { font: 400 22px/1 'Alfa Slab One', Georgia, serif; }
+  #dayRollStatus { margin: 14px 0 10px; }
+  #diceRollOverlay {
+    position: fixed; inset: 0; z-index: 2100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px;
+    background: rgba(7,24,33,0.95); cursor: pointer;
+  }
+  #diceRollOverlay.hidden { display: none; }
+  #diceRollDice { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; max-width: 900px; }
+  #diceRollDice .die { width: 92px; height: 129px; }
+  #diceRollDice .die.kept { opacity: 0.55; }
+  #diceRollLabel { font: 400 30px/1 'Alfa Slab One', Georgia, serif; color: var(--paper); min-height: 30px; }
+  .die.tumbling { animation: die-tumble 1s cubic-bezier(.25,.7,.4,1) both; }
+  .die.landed { animation: die-land 0.26s ease-out; }
+  @keyframes die-tumble {
+    0% { transform: translate(var(--from-x, -60px), -260%) rotate(var(--spin, -900deg)); opacity: 0; }
+    12% { opacity: 1; }
+    45% { transform: translate(calc(var(--from-x, -60px) * 0.4), 0) rotate(calc(var(--spin, -900deg) * 0.45)); }
+    62% { transform: translate(calc(var(--from-x, -60px) * 0.2), -55%) rotate(calc(var(--spin, -900deg) * 0.22)); }
+    80% { transform: translate(0, 0) rotate(calc(var(--spin, -900deg) * 0.06)); }
+    90% { transform: translate(0, -14%) rotate(calc(var(--spin, -900deg) * 0.02)); }
+    100% { transform: none; }
+  }
+  @keyframes die-land { 0% { transform: scale(1.18, 0.84); } 60% { transform: scale(0.95, 1.07); } 100% { transform: none; } }
   .day-splash-overlay {
     position: fixed; inset: 0; background: rgba(6, 10, 18, 0.88);
     display: flex; align-items: center; justify-content: center;
@@ -763,7 +844,7 @@
   .peek-column .icon-value { left: 8px; }
   .peek-column .icon-difficulty { right: 8px; }
   .peek-column .icon-foul { left: 14px; top: 68px; width: 42px; height: 42px; }
-  .peek-column .icon-depth { display: none; }
+  .peek-column .icon-depth, .peek-column .icon-size { display: none; }
   .peek-column .value-bonus { left: 48px; top: 6px; font-size: 18px; }
   .peek-row .peek-tile { flex-direction: column; width: min(29vw, 300px); }
   .peek-row .fishcard { height: min(48vh, 480px); width: 100%; }
@@ -773,6 +854,9 @@
   .peek-place { font-size: 13px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #0f5f86; }
   .peek-tile.empty { opacity: 0.7; }
   .splash-card.pair, .splash-received .itemcard { height: min(58vh, 620px, 62vw); margin: 0; }
+  #fishGivenOverlay { cursor: default; }
+  #fishGivenBtn { min-width: 240px; margin-top: 16px; padding: 14px 24px; font-size: 17px; }
+  #opponentChoiceCard { height: min(46vh, 480px); margin: 0 auto 14px; }
   .splash-card.source { height: min(36vh, 380px, 40vw); margin: 0; }
   .splash-card .card-bottom-panel, .splash-received .card-bottom-panel { padding: 16px; }
   .splash-card .card-bottom-panel .name, .splash-received .card-bottom-panel .name { font-size: 22px !important; }
@@ -1032,6 +1116,7 @@
         <div class="port-surface">
           <div id="portDays"></div>
           <div id="portBoats"></div>
+          <button type="button" id="fishMongerBtn"><span>Sell fish</span></button>
           <div class="port-shop" id="rodShopButtons"></div>
           <div class="port-deck-count" style="left:14.5%; top:96.4%;">deck: <span id="rodDeckSizeLabel">?</span></div>
           <div class="port-shop" id="reelShopButtons"></div>
@@ -1074,7 +1159,7 @@
 
     <div class="modal-overlay hidden" id="refreshModal">
       <div class="modal-box" style="max-width:560px;">
-        <h2>Refresh dice</h2>
+        <h2 id="refreshTitle">Refresh dice</h2>
         <p class="modal-sub" id="refreshSub"></p>
         <div id="refreshOptions" class="dinks-grid"></div>
         <button id="refreshConfirm" style="width:100%; margin-top:10px;">Confirm</button>
@@ -1132,6 +1217,14 @@
         <div class="splash-card" id="autoCatchSplashCard"></div>
         <div class="day-detail" id="autoCatchSplashDetail"></div>
         <div class="day-detail" style="opacity:0.6; margin-top:10px;">Click anywhere to close</div>
+      </div>
+    </div>
+
+    <div class="day-splash-overlay" id="fishGivenOverlay">
+      <div class="day-splash-box">
+        <div class="day-sub" id="fishGivenTitle"></div>
+        <div class="splash-card" id="fishGivenCard"></div>
+        <button id="fishGivenBtn"></button>
       </div>
     </div>
 
@@ -1269,7 +1362,7 @@
 
     <div class="modal-overlay hidden" id="declarationModal">
       <div class="modal-box" style="max-width:480px;">
-        <h2>Where to today?</h2>
+        <h2 id="declarationTitle">Where to today?</h2>
         <div id="declarationStep1">
           <p class="modal-sub">Choose where you will spend the day. This cannot be undone.</p>
           <div style="display:flex; gap:10px; margin-top:10px;">
@@ -1280,7 +1373,7 @@
         <div id="declarationStep2" class="hidden">
           <p class="modal-sub">You may equip a rod and a reel for the whole day.</p>
           <div id="declarationEquipSection"></div>
-          <button id="declarationDoneBtn" style="width:100%; margin-top:12px;">Done</button>
+          <button id="declarationDoneBtn" style="width:100%; margin-top:12px;">Start my turn</button>
         </div>
       </div>
     </div>
@@ -1308,7 +1401,7 @@
       <div class="viewer-section hidden" data-viewer="fish">
         <div class="viewer-title">Fish</div>
         <div class="hand card-stack-cards" id="hand"></div>
-        <div class="viewer-footer"><div id="sellQueueOpenBtnContainer"></div><button type="button" data-viewer-close>Close</button></div>
+        <div class="viewer-footer"><button type="button" data-viewer-close>Close</button></div>
       </div>
       <div class="viewer-section hidden" data-viewer="dinks">
         <div class="viewer-title">Dinks</div>
@@ -1319,6 +1412,22 @@
         <div class="viewer-title">Supply &amp; gear</div>
         <div id="suppliesPanel"></div>
         <div class="viewer-footer"><button type="button" data-viewer-close>Close</button></div>
+      </div>
+      <div class="viewer-section hidden" data-viewer="regrets">
+        <div class="viewer-title" id="regretsTitle">Regrets</div>
+        <div class="card-stack-cards" id="regretsPanel"></div>
+        <div class="viewer-footer"><button type="button" data-viewer-close>Close</button></div>
+      </div>
+    </div>
+
+    <div class="hidden" id="diceRollOverlay" role="status"><div id="diceRollLabel"></div><div id="diceRollDice"></div></div>
+
+    <div class="modal-overlay hidden" id="regretPickModal">
+      <div class="modal-box" style="max-width:700px;">
+        <h2 id="regretPickTitle">Discard a Regret</h2>
+        <p class="modal-sub" id="regretPickSub"></p>
+        <div id="regretPickOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; max-height:56vh; overflow-y:auto;"></div>
+        <button id="regretPickConfirm" style="width:100%; margin-top:8px;"></button>
       </div>
     </div>
 
@@ -1401,8 +1510,9 @@
 
     <div class="modal-overlay hidden" id="lifePreserverModal">
       <div class="modal-box">
-        <h2>Life Preserver</h2>
-        <p class="modal-sub">You rolled highest. Who gets the Life Preserver?</p>
+        <h2>Morning roll</h2>
+        <div id="dayRollRows"></div>
+        <p class="modal-sub" id="dayRollStatus" role="status"></p>
         <div id="lifePreserverChoices" class="modal-options"></div>
       </div>
     </div>
@@ -1423,9 +1533,19 @@
       </div>
     </div>
 
+    <div class="modal-overlay hidden" id="mountModal">
+      <div class="modal-box">
+        <h2>Mount fish</h2>
+        <p class="modal-sub">One action mounts up to three fish. Mounted fish stay there for the rest of the game.</p>
+        <div id="mountSlots"></div>
+        <div id="mountFishOptions" class="dinks-grid"></div>
+        <div class="mount-footer"><button id="mountCancel">Cancel</button><button id="mountConfirm" class="primary"></button></div>
+      </div>
+    </div>
+
     <div class="modal-overlay hidden" id="catchFishDiscardModal">
       <div class="modal-box" style="max-width:520px;">
-        <h2>Choose a fish to discard</h2>
+        <h2>The shark is hungry</h2>
         <p class="modal-sub" id="catchFishDiscardSub"></p>
         <div id="catchFishDiscardOptions" class="dinks-grid"></div>
       </div>
@@ -1443,6 +1563,7 @@
       <div class="modal-box">
         <h2 id="opponentChoiceTitle">Who gets the fish?</h2>
         <p class="modal-sub">Choose an opponent.</p>
+        <div class="splash-card" id="opponentChoiceCard"></div>
         <div id="opponentChoiceOptions" class="modal-options"></div>
       </div>
     </div>
@@ -1471,6 +1592,10 @@
           <span class="card-stack-header" style="display:block;">Supply &amp; gear <span id="supplyStackCount"></span></span>
           <span class="stack-preview" id="supplyStackPreview"></span>
         </button>
+        <button type="button" class="card-stack" data-stack="regrets">
+          <span class="card-stack-header" style="display:block;">Regrets <span id="regretsStackCount"></span></span>
+          <span class="stack-preview" id="regretsStackPreview"></span>
+        </button>
       </div>
     </div>
 
@@ -1493,6 +1618,7 @@
 <script>
 let room = null;
 let myHand = [];
+let myAttached = []; // karty przy graczu na stałe (Orca itp.): działają jak przedmioty
 let myDinks = [];
 let myOwnedRods = [];
 let myOwnedReels = [];
@@ -1502,14 +1628,6 @@ let myOwnedSupplies = [];
  *  cudze — serwer to egzekwuje, wysyłając TYLKO przez YOUR_HAND, prywatną
  *  wiadomość do właściciela). */
 let myRegretHand = [];
-/** ZGŁOSZONE SKORYGOWANIE: "chcę by Orca trafiała do ręki, ale nie dało
- *  się jej sprzedać ani mountować ani się jej pozbyć" — Orca/Eversquid,
- *  dane KART mają jawne PREVENT_SELL(SELF)/PREVENT_TROPHY(SELF). Stała
- *  globalna, używana w renderHand() ORAZ renderSellQueueModal().
- *  ZGŁOSZONE ROZSZERZENIE: Iron Coffin dodana — "powinno być jak Orca —
- *  w ręce, non sellable, non mountable" (bez PREVENT_SELL w danych,
- *  rozpoznawana po nazwie — patrz fishHasPreventSell). */
-const PERMANENT_UNSELLABLE_HAND_NAMES = ['Orca', 'Eversquid', 'Iron Coffin'];
 let selectedDiceIndices = []; // które SWOJE kości gracz zaznaczył do zapłacenia (p.11 PAY)
 let prevDice = {}; // sessionId -> ostatnio znane wartości kości (do wykrywania zmiany -> animacja)
 /** sessionId -> ostatnio znana liczba kart Regret — na wyraźne żądanie:
@@ -1530,19 +1648,14 @@ let flashingRegretPlayers = new Set();
  *  dostał rybę od kogoś innego (Man O' War itp.), do podświetlenia jego
  *  panelu w momencie "lądowania" animacji latającej karty. */
 let receivingFishPlayers = new Set();
-let myDeclaredThisPhase = false; // czy JA już wysłałem DECLARE_INTENT w BIEŻĄCEJ fazie Declaration
-/** Na wyraźne żądanie: czy modal deklaracji jest aktualnie w kroku 2
- *  (wybór equip Rod/Reel, pokazywany PO zadeklarowaniu Morza). Osobna
- *  zmienna od myDeclaredThisPhase — patrz komentarz w renderDeclarationModal. */
-let declarationEquipStep = false;
-let lastDeclarationDay = null; // do wykrycia "to NOWA faza Declaration" (nowy dzień) -> reset flagi wyżej
+let gearAskedDay = null; // dzień, w którym zamknąłem już okienko sprzętu na początku swojej pierwszej tury
 let canOfWormsPeekResult = null; // { shoalIndex, fish } po PEEK_CAN_OF_WORMS, czeka na decyzję góra/dół
 // Prywatna pamięć klienta: shoal, którego wierzch ZNAM (bo podejrzałem i
 // zostawiłem na wierzchu — "na spód" unieważnia tę wiedzę natychmiast).
 // Ważne do momentu, aż ta konkretna ryba faktycznie zostanie oficjalnie
 // odkryta (revealedFishName się zmieni) — wtedy przestaje być "sekretną"
 // wiedzą i tak czy inaczej staje się publicznie widoczna.
-let myKnownShoalTop = null; // { shoalIndex, fishName }
+let myKnownTops = []; // [shoalIndex] -> nazwy podejrzanych przeze mnie kart, od wierzchu
 // ZGŁOSZONA NOWA MECHANIKA: "mogę zaznaczyć kilka dinków które obniżają
 // trudność lub cenę w porcie" — wcześniej pojedyncze ID (TYLKO jeden na
 // raz), teraz tablice ID, kilka można zaznaczyć jednocześnie.
@@ -1636,6 +1749,7 @@ let pendingShoalSelectionForReorder = null;
  *  modyfikują TĘ tablicę PRZED wysłaniem RESOLVE_SHOAL_REORDER_CHOICE). */
 let pendingShoalReorderChoice = null;
 let eatChoiceDieIndex = null; // która kość jest zaznaczona w die-pickerze modala "skutek zjedzenia" (dla INCREMENT_DICE)
+let opponentChoiceCardRect = null; // skąd startuje lot karty: okienko wyboru znika, zanim przyjdzie wynik
 let lastFishActionShoalIndex = null; // zapamiętane, żeby RESOLVE_OPPONENT_CHOICE wiedział na którym shoalu (zniżka)
 
 const $ = (id) => document.getElementById(id);
@@ -1797,7 +1911,9 @@ function showOtherPlayerAutoFishSplash(byPlayerId, fish, kind) {
  *  (czy trafiła do ręki, czy zamontowana automatycznie) + pełny opis
  *  efektu karty (renderFishInfoBlock) — czeka na kliknięcie, jak
  *  showPeekFishSplash (to ważna, trwała informacja o Twojej rybie). */
-function showAutoCatchSplash(fish, wasMounted) {
+const staysWithPlayer = (fish) => /"(MOUNT_TO_PLAYER|DISPLAY_FACE_UP)"/.test(JSON.stringify(fish.abilities ?? {}));
+
+function showAutoCatchSplash(fish, stays) {
   enqueueSplash((onDone) => {
     const overlay = $('autoCatchSplashOverlay');
     const cardDiv = $('autoCatchSplashCard');
@@ -1809,11 +1925,58 @@ function showAutoCatchSplash(fish, wasMounted) {
         ${renderFishInfoBlock(fish)}
       </div>
     `;
-    $('autoCatchSplashDetail').textContent = wasMounted
-      ? 'Caught and mounted.'
+    $('autoCatchSplashDetail').textContent = stays
+      ? 'Stays with you for the rest of the game.'
       : 'Added to your hand.';
     showSplashOverlay(overlay, null, onDone);
     Fx.leap(cardDiv, fish);
+  });
+}
+
+/** Wypełnia dużą kartę ryby w okienku. */
+function fillFishCard(cardDiv, fish) {
+  cardDiv.className = 'splash-card fishcard ' + (fish.type === 'foul' ? 'foul' : 'fair');
+  cardDiv.innerHTML = `${renderFishCardArt(fish)}
+    <div class="card-bottom-panel"><div class="name">${fish.name}</div>${renderFishInfoBlock(fish)}</div>`;
+}
+
+/** Duża karta na środku z jednym przyciskiem pod nią. */
+function showFishCardSplash({ fish, title, button, onClose, calm }) {
+  enqueueSplash((onDone) => {
+    const overlay = $('fishGivenOverlay');
+    const cardDiv = $('fishGivenCard');
+    const btn = $('fishGivenBtn');
+    $('fishGivenTitle').textContent = title;
+    btn.textContent = button;
+    fillFishCard(cardDiv, fish);
+    overlay.classList.add('visible');
+    btn.focus({ preventScroll: true });
+    if (!calm) Fx.leap(cardDiv, fish);
+    btn.onclick = () => {
+      btn.onclick = null;
+      const from = cardDiv.getBoundingClientRect();
+      overlay.classList.remove('visible');
+      onClose?.(from);
+      onDone();
+    };
+  });
+}
+
+/** Rekin zjadł jedyną małą rybę: nie ma czego wybierać, więc tylko to pokazujemy. */
+function showEatenFishSplash(shark, eaten) {
+  log(`${shark.name} ate ${eaten.name}`, 'log-error');
+  showFishCardSplash({ fish: eaten, title: `${shark.name} ate your small fish`, button: 'OK' });
+}
+
+/** Ryba, która trafia do innego gracza: najpierw duża karta na środku, a lot do gracza
+ *  dopiero po kliknięciu przycisku pod nią. */
+function showFishGivenSplash({ fish, fromPlayerId, toPlayerId }) {
+  const toMe = toPlayerId === room.sessionId;
+  showFishCardSplash({
+    fish,
+    title: toMe ? `${playerName(fromPlayerId)} revealed a fish and it goes to you` : `This fish goes to ${playerName(toPlayerId)}`,
+    button: toMe ? 'Take the fish' : fromPlayerId === room.sessionId ? `Give to ${playerName(toPlayerId)}` : 'Continue',
+    onClose: (from) => animateFishGivenAway(fish, toPlayerId, from),
   });
 }
 
@@ -1830,7 +1993,7 @@ function showColumnPeekResultSplash(fishArray, line = 'column') {
       if (!fish) return `<div class="peek-tile empty"><div class="peek-info"><div class="peek-place">${place}</div>Empty</div></div>`;
       return `<div class="peek-tile">
         <div class="fishcard ${fish.type === 'foul' ? 'foul' : 'fair'}">${renderFishCardArt(fish)}</div>
-        <div class="peek-info"><div class="peek-place">${place}</div><div class="name">${fish.name}</div>${renderFishInfoBlock(fish)}</div>
+        <div class="peek-info"><div class="peek-place">${place}${FISH_SIZE_LABELS[fish.size] ? `, ${FISH_SIZE_LABELS[fish.size]}` : ''}</div><div class="name">${fish.name}</div>${renderFishInfoBlock(fish)}</div>
       </div>`;
     }).join('');
     showSplashOverlay(overlay, null, onDone);
@@ -1966,12 +2129,13 @@ function showTackleDiceSplash(pending) {
     const overlay = $('tackleDiceSplashOverlay');
     const diceDiv = $('tackleDiceSplashDice');
     diceDiv.innerHTML = '';
-    pending.drawnDice.forEach((die) => {
+    pending.drawnDice.forEach((die, i) => {
       const el = document.createElement('div');
       el.className = 'die';
-      applyDieVisual(el, die.value, die.color ?? 'tackle');
       diceDiv.appendChild(el);
+      tumbleDie(el, die.value, die.color ?? 'tackle', undefined, i * 90);
     });
+    Fx.play('dice');
     showSplashOverlay(overlay, 2200, () => {
       onDone();
       pendingTackleActivation = pending;
@@ -2218,6 +2382,39 @@ function regretChoiceCards(attribute, label) {
     </div>`).join('');
 }
 
+/** Obowiązkowe "discard N Regret" z karty: gracz wskazuje, które odrzuca. */
+let regretPickCount = 0;
+let regretPicks = [];
+function renderRegretPickModal() {
+  $('regretPickModal').classList.toggle('hidden', !regretPickCount);
+  if (!regretPickCount) return;
+  const one = regretPickCount === 1;
+  $('regretPickTitle').textContent = one ? 'Discard a Regret' : `Discard ${regretPickCount} Regrets`;
+  $('regretPickSub').textContent = `Choose which ${one ? 'card' : 'cards'} to discard.`;
+  const options = $('regretPickOptions');
+  const scroll = options.scrollTop;
+  options.innerHTML = regretChoiceCards('data-regret-pick', 'Choose');
+  options.scrollTop = scroll;
+  options.querySelectorAll('[data-regret-pick]').forEach((btn) => {
+    const i = Number(btn.dataset.regretPick);
+    const picked = regretPicks.includes(i);
+    btn.textContent = picked ? 'Chosen' : 'Choose';
+    btn.classList.toggle('primary', picked);
+    btn.setAttribute('aria-pressed', String(picked));
+    btn.closest('.die-select-box').style.outline = picked ? '4px solid var(--lime)' : '';
+    btn.disabled = !picked && !one && regretPicks.length >= regretPickCount;
+    btn.addEventListener('click', () => {
+      regretPicks = picked ? regretPicks.filter((x) => x !== i) : one ? [i] : [...regretPicks, i];
+      renderRegretPickModal();
+      options.querySelector(`[data-regret-pick="${i}"]`).focus();
+    });
+  });
+  const confirm = $('regretPickConfirm');
+  confirm.textContent = one ? 'Discard' : `Discard ${regretPicks.length}/${regretPickCount}`;
+  confirm.disabled = regretPicks.length !== regretPickCount;
+  confirm.onclick = () => room.send('RESOLVE_REGRET_DISCARD', { indices: regretPicks });
+}
+
 /** Make Port, krok 3 (p.16, OPCJONALNY): "DISCARD ONE REGRET CARD" — na
  *  wyraźne żądanie, gracz WIDZI wartości swoich WŁASNYCH kart (sekretne dla
  *  innych, p.18) i wybiera świadomie, którą (jeśli w ogóle) odrzucić. */
@@ -2272,11 +2469,18 @@ function renderIronCoffinOfferModal() {
   $('ironCoffinDecline').onclick = () => room.send('RESOLVE_IRON_COFFIN_OFFER', { accept: false });
 }
 
+/** Zdolności, których nie da się zignorować: karta zostająca przy graczu i rekin
+ *  zjadający małą rybę (tak samo decyduje silnik, isMandatoryAbility). */
+function isMandatoryCatch(effect) {
+  const json = JSON.stringify(effect);
+  return /"(MOUNT_TO_PLAYER|DISPLAY_FACE_UP)"/.test(json) || (json.includes('"DISCARD_FISH"') && json.includes('"SIZE"'));
+}
+
 /** Pyta o zdolność catch tylko z Rod of the Dead, inaczej łowi od razu. */
 function withCatchChoice(shoalIndex, send) {
   const json = room.state.shoals[shoalIndex]?.revealedFishJson;
   const fish = json ? JSON.parse(json) : null;
-  if (me()?.equippedRodName === 'Rod of the Dead' && fish?.abilities?.onCatch) askRodOfTheDead(fish, 'catch', send);
+  if (me()?.equippedRodName === 'Rod of the Dead' && fish?.abilities?.onCatch && !isMandatoryCatch(fish.abilities.onCatch)) askRodOfTheDead(fish, 'catch', send);
   else send(false);
 }
 
@@ -2354,7 +2558,7 @@ function renderIronCoffinOfferForm(container, state) {
     $('ironCoffinOpenOfferBtn').addEventListener('click', () => {
       ironCoffinOfferFormOpen = true;
       ironCoffinSelectedCardIndices = [];
-      renderHand();
+      renderSupplies();
     });
     return;
   }
@@ -2373,7 +2577,7 @@ function renderIronCoffinOfferForm(container, state) {
     container.innerHTML = `
       <div style="font-size:11px; color:var(--text-dim);">No other player can refresh a die right now.</div>
       <button id="ironCoffinCancelBtn">Close</button>`;
-    $('ironCoffinCancelBtn').addEventListener('click', () => { ironCoffinOfferFormOpen = false; renderHand(); });
+    $('ironCoffinCancelBtn').addEventListener('click', () => { ironCoffinOfferFormOpen = false; renderSupplies(); });
     return;
   }
 
@@ -2406,7 +2610,7 @@ function renderIronCoffinOfferForm(container, state) {
       } else {
         ironCoffinSelectedCardIndices = ironCoffinSelectedCardIndices.filter((x) => x !== idx);
       }
-      renderHand();
+      renderSupplies();
     });
   });
   $('ironCoffinSubmitBtn').addEventListener('click', () => {
@@ -2417,12 +2621,12 @@ function renderIronCoffinOfferForm(container, state) {
     });
     ironCoffinOfferFormOpen = false;
     ironCoffinSelectedCardIndices = [];
-    renderHand();
+    renderSupplies();
   });
   $('ironCoffinCancelBtn2').addEventListener('click', () => {
     ironCoffinOfferFormOpen = false;
     ironCoffinSelectedCardIndices = [];
-    renderHand();
+    renderSupplies();
   });
 }
 
@@ -2433,59 +2637,25 @@ function renderIronCoffinOfferForm(container, state) {
  *  sposobu na odrzucenie kliknięciem w tło ani przyciskiem X (ten sam
  *  wzorzec co pozostałe blokujące modale w tej grze) — jedyne wyjście to
  *  faktyczne podjęcie decyzji. */
+/** Dwa osobne kroki dnia: wybór Morza albo Portu (po kolei, od pierwszego gracza),
+ *  a potem sprzęt na początku swojej pierwszej tury na morzu. */
 function renderDeclarationModal(state) {
-  const modal = $('declarationModal');
-  // ZNALEZIONY BŁĄD PODCZAS IMPLEMENTACJI: `myDeclaredThisPhase` staje się
-  // true OD RAZU po kliknięciu "Morze" (potrzebne dla reszty UI — banner,
-  // hint) — gdyby widoczność modalu zależała TYLKO od `!myDeclaredThisPhase`,
-  // zamknąłby się natychmiast, zanim gracz zdążyłby zobaczyć krok equip.
-  // Stąd DODATKOWY warunek `declarationEquipStep`, utrzymujący modal otwarty
-  // przez cały krok 2.
-  //
-  // ZGŁOSZONY BŁĄD (druga odsłona): "nadal blokuje mi przyciski deklaracji
-  // jeżeli byłem poprzednio w porcie... splashscreen deklaracji wyświetla
-  // się pierwszy". Przyczyna: dzienny Refresh (Muster Your Courage)
-  // dotyczy WSZYSTKICH graczy (nie tylko tych na morzu) — gdy nowy dzień
-  // zaczyna się, REFRESH_CHOICE_PENDING i przejście fazy na 'declaration'
-  // mogą przyjść w TEJ SAMEJ paczce danych z serwera. `declarationModal`
-  // jest w DOM PO `refreshModal`, więc renderuje się NA WIERZCHU i
-  // BLOKUJE kliknięcia w modal Refresh, mimo że ten technicznie jest
-  // "widoczny" pod spodem — gracz nigdy nie mógł go rozstrzygnąć, więc
-  // DECLARE_INTENT (poprawnie) wciąż był odrzucany przez serwer.
-  // Naprawione: modal deklaracji NIE pokazuje się, dopóki gracz ma
-  // JAKĄKOLWIEK nierozstrzygniętą decyzję blokującą start dnia — Refresh
-  // ma pierwszeństwo (musi się rozstrzygnąć jako pierwszy).
-  const hasBlockingPriorityDecision = !!pendingRefreshChoice
-    || state.pendingLifePreserverDeciderId === room.sessionId;
-  const shouldShow = ((state.phase === 'declaration' && !myDeclaredThisPhase) || declarationEquipStep)
-    && !hasBlockingPriorityDecision;
-  modal.classList.toggle('hidden', !shouldShow);
+  const choosing = state.phase === 'declaration' && state.declaringPlayerId === room.sessionId;
+  const showingEquip = canEquipNow(state) && gearAskedDay !== state.day && myOwnedRods.length + myOwnedReels.length > 0;
+  const shouldShow = (choosing || showingEquip) && !pendingRefreshChoice;
+  $('declarationModal').classList.toggle('hidden', !shouldShow);
   if (!shouldShow) return;
 
-  const mustSail = me()?.location === 'port' && !myDeclaredThisPhase;
+  $('declarationTitle').textContent = showingEquip ? 'Your gear today' : 'Where to today?';
+  $('declarationStep1').classList.toggle('hidden', showingEquip);
+  $('declarationStep2').classList.toggle('hidden', !showingEquip);
+  const mustSail = me()?.location === 'port';
   $('declarePortBtn').disabled = mustSail;
   $('declarationStep1').querySelector('.modal-sub').textContent = mustSail
     ? 'You were in Port yesterday, so today you go to sea.'
     : 'Choose where you will spend the day. This cannot be undone.';
-  const step1 = $('declarationStep1');
-  const step2 = $('declarationStep2');
-  // Krok 2 (equip) pokazuje się TYLKO po zadeklarowaniu Morza — Port nie
-  // potrzebuje sprzętu (Rod/Reel działają wyłącznie przy łowieniu).
-  const showingEquip = me()?.location === 'sea' && declarationEquipStep;
-  step1.classList.toggle('hidden', showingEquip);
-  step2.classList.toggle('hidden', !showingEquip);
-
-  $('declareSeaBtn').onclick = () => {
-    room.send('DECLARE_INTENT', { location: 'sea' });
-    myDeclaredThisPhase = true;
-    declarationEquipStep = true; // pokaż krok equip zamiast od razu zamykać
-    if (room.state) renderState(room.state);
-  };
-  $('declarePortBtn').onclick = () => {
-    room.send('DECLARE_INTENT', { location: 'port' });
-    myDeclaredThisPhase = true;
-    if (room.state) renderState(room.state);
-  };
+  $('declareSeaBtn').onclick = () => room.send('DECLARE_INTENT', { location: 'sea' });
+  $('declarePortBtn').onclick = () => room.send('DECLARE_INTENT', { location: 'port' });
 
   if (showingEquip) {
     const equipDiv = $('declarationEquipSection');
@@ -2517,7 +2687,7 @@ function renderDeclarationModal(state) {
       });
     });
     $('declarationDoneBtn').onclick = () => {
-      declarationEquipStep = false;
+      gearAskedDay = room.state.day;
       if (room.state) renderState(room.state);
     };
   }
@@ -2549,6 +2719,7 @@ function getMaxDiceForRegretCount(regretCards) {
 
 /** Wartość ryby przy danej liczbie kart Regret: ta sama tabela co MADNESS_TABLE na serwerze. */
 function valueAfterMadness(value, type, regretCards) {
+  if (value == null) return 0;
   const [fair, foul] = regretCards === 0 ? [2, -2] : regretCards <= 3 ? [1, -1] : regretCards <= 6 ? [1, 0]
     : regretCards <= 9 ? [0, 1] : regretCards <= 12 ? [-1, 1] : [-2, 2];
   return Math.max(0, value + (type === 'foul' ? foul : type === 'fair' ? fair : 0));
@@ -2605,9 +2776,9 @@ const PHASE_LABELS = {
 
 /** Stosy w "Your cards" i widok kart na środku ekranu. Render ręki, Dinków
  *  i Supply wypełnia karty w widoku, a tu odświeżamy podgląd stosu. */
-const CARD_STACK_PANELS = { fish: 'hand', dinks: 'dinksPanel', supply: 'suppliesPanel' };
+const CARD_STACK_PANELS = { fish: 'hand', dinks: 'dinksPanel', supply: 'suppliesPanel', regrets: 'regretsPanel' };
 let openCardStack = null; // 'fish' | 'dinks' | 'supply' | null
-const stackCards = (key) => [...$(CARD_STACK_PANELS[key]).querySelectorAll('.fishcard, .dinkcard, .itemcard')];
+const stackCards = (key) => [...$(CARD_STACK_PANELS[key]).querySelectorAll('.fishcard, .dinkcard, .itemcard, .regretcard')];
 
 function applyCardStackState(key) {
   const cards = stackCards(key);
@@ -2650,6 +2821,14 @@ function openCardViewer(key) {
   viewer.querySelector(`[data-viewer="${key}"] [data-viewer-close]`).focus();
 }
 
+/** Własne karty Regret. Rywale znają tylko ich liczbę. */
+function renderRegretStack() {
+  const total = myRegretHand.reduce((sum, c) => sum + c.value, 0);
+  $('regretsTitle').textContent = `Regrets: total value ${total}`;
+  $('regretsPanel').innerHTML = myRegretHand.map((c) => `<div class="regretcard"><b>${c.value}</b><p>${c.text}</p></div>`).join('');
+  applyCardStackState('regrets');
+}
+
 function closeCardViewer() {
   if (!openCardStack) return;
   const key = openCardStack;
@@ -2659,10 +2838,10 @@ function closeCardViewer() {
 }
 
 document.querySelectorAll('[data-stack]').forEach((btn) => btn.addEventListener('click', () => openCardViewer(btn.dataset.stack)));
-// Zamyka klik w tło i użycie karty. Zaznaczanie (łowienie, sklep, montaż)
+// Zamyka klik w tło i użycie karty. Zaznaczanie (łowienie, sklep)
 // zostawia widok otwarty, bo można wybrać kilka kart naraz.
 $('cardViewer').addEventListener('click', (ev) => {
-  const usesCard = ev.target.closest('[data-viewer-close], [data-dink-use], [data-supply-use], [data-abandon-ship], [data-action="eat"], [data-action="cloche"], #btnMountPlanned, #btnOpenSellQueue, #ironCoffinSubmitBtn');
+  const usesCard = ev.target.closest('[data-viewer-close], [data-dink-use], [data-supply-use], [data-abandon-ship], [data-action="eat"], [data-action="cloche"], #ironCoffinSubmitBtn');
   if (usesCard || ev.target.matches('.card-viewer, .viewer-section, .viewer-title, .card-stack-cards, .viewer-footer')) closeCardViewer();
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeCardViewer(); });
@@ -2811,9 +2990,6 @@ $('btnStart').addEventListener('click', () => room?.send('START_GAME', {}));
 
 function wireRoom(room) {
   room.onMessage('RESUMED', (msg) => {
-    myDeclaredThisPhase = msg.declared;
-    declarationEquipStep = msg.equipOpen;
-    lastDeclarationDay = room.state.day;
     whisperingSkullUsedThisTurn = msg.whisperingSkullUsed;
     lastActivePlayerId = room.state.activePlayerId;
     lastFishActionShoalIndex = msg.shoalIndex;
@@ -2823,14 +2999,19 @@ function wireRoom(room) {
   room.onMessage('ACTIVITY', addActivity);
   room.onMessage('YOUR_HAND', (msg) => {
     myHand = msg.handFish;
+    myAttached = msg.attachedFish ?? [];
     myDinks = msg.handDinks ?? [];
     myOwnedRods = msg.ownedRods ?? [];
     myOwnedReels = msg.ownedReels ?? [];
     myOwnedSupplies = msg.ownedSupplies ?? [];
-    myRegretHand = msg.regretHand ?? [];
+    const newRegrets = msg.regretHand ?? [];
+    if (JSON.stringify(newRegrets) !== JSON.stringify(myRegretHand)) regretPicks = [];
+    myRegretHand = newRegrets;
+    renderRegretPickModal();
     renderHand();
     renderDinks();
     renderSupplies();
+    renderRegretStack();
     if (room.state) renderState(room.state);
   });
   /** Wspólna obsługa wyniku ZARÓWNO kroku REVEAL (REVEAL_FISH_RESULT) JAK I
@@ -2873,36 +3054,15 @@ function wireRoom(room) {
     // (showOtherPlayerAutoFishSplash) przez broadcast OTHER_PLAYER_AUTO_
     // FISH_EVENT — patrz tam.
     if (isFromReveal && msg.outcome === 'caught' && msg.fish) {
-      const wasMounted = (me()?.mountedFish ?? []).some((m) => m.fishId === msg.fish.id);
-      showAutoCatchSplash(msg.fish, wasMounted);
+      showAutoCatchSplash(msg.fish, staysWithPlayer(msg.fish));
     }
 
+    if (msg.eatenFish) showEatenFishSplash(msg.fish, msg.eatenFish);
     if (msg.coinflipResult) {
       // Na wyraźne żądanie: "chcę animację coinflip przy rzucaniu monetą"
       // — Fishcoin (Cruachan Spawn/Midas Devil/Sea Monkey/Selkie/Bride of
       // the Sea/Sea Bishop/Pustor, onCatch).
       showCoinflipSplash(msg.coinflipResult, msg.fish ? msg.fish.name : '');
-    }
-
-    if (msg.outcome === 'given_away' && msg.fish && msg.toPlayerId) {
-      // Na wyraźne żądanie: animacja "karta leci do gracza".
-      if (!Fx.flewRecently()) {
-        Fx.noteFlight();
-        animateFishGivenAway(msg.fish, msg.toPlayerId);
-      }
-    }
-
-    // Po JAKIMKOLWIEK wyniku na shoalu, którego wierzch znałem z podglądu —
-    // moja prywatna wiedza przestaje być aktualna, niezależnie od konkretnego
-    // wyniku: 'caught' (ryba zniknęła z shoala do ręki), 'dink'/'revealed'
-    // (ryba i tak jest teraz PUBLICZNIE widoczna dla wszystkich przez
-    // revealedFishName, moja "sekretna" wiedza jest już zbędna), czy
-    // cokolwiek innego. Wcześniejsza wersja czyściła to TYLKO gdy
-    // revealedFishName stawało się widoczne w schemacie — ale przy złowieniu
-    // w JEDNEJ akcji (reveal+catch atomowo) to pole nigdy nie przechodzi
-    // przez stan "prawdziwe" widoczny dla klienta, więc ikona zostawała.
-    if (myKnownShoalTop?.shoalIndex === lastFishActionShoalIndex) {
-      myKnownShoalTop = null;
     }
 
     if (msg.peekedFish && msg.outcome !== 'pending_reveal_shoal_reorder_choice') msg.peekedFish.forEach(showPeekFishSplash);
@@ -3012,6 +3172,14 @@ function wireRoom(room) {
   }
   room.onMessage('FISH_RESULT', (msg) => handleFishingOutcomeMessage(msg, false));
   room.onMessage('REVEAL_FISH_RESULT', (msg) => handleFishingOutcomeMessage(msg, true));
+  room.onMessage('FISH_GIVEN', (msg) => {
+    Fx.noteFlight(); // bez automatycznego lotu po zmianie stanu: kartę najpierw widać na środku
+    if (msg.chosen && msg.fromPlayerId === room.sessionId) {
+      if (opponentChoiceCardRect) animateFishGivenAway(msg.fish, msg.toPlayerId, opponentChoiceCardRect);
+    } else {
+      showFishGivenSplash(msg);
+    }
+  });
   room.onMessage('FISH_GIVEN_TO_YOU', (msg) => {
     log(`${playerName(msg.fromPlayerId)} gave you a fish: ${msg.fish.name}`, 'log-ok');
   });
@@ -3031,7 +3199,14 @@ function wireRoom(room) {
     if (room.state) renderState(room.state);
   });
   room.onMessage('RESOLVE_PEEK_CHOICE_RESULT', (msg) => {
+    if (!msg.fish) {
+      log('No more face-down fish to peek at', 'log-ok');
+      pendingPeekChoice = null;
+      if (room.state) renderState(room.state);
+      return;
+    }
     log(`Peeked at ${msg.fish.name}`, 'log-ok');
+    if (pendingPeekChoice) pendingPeekChoice.lastShoal = msg.shoalIndex;
     peekChoiceLastResult = msg.fish;
     if (pendingPeekChoice) pendingPeekChoice.remaining = msg.remaining;
     // Na wyraźne żądanie: splashscreen z KARTĄ podejrzanej ryby (Eyefish i
@@ -3048,6 +3223,7 @@ function wireRoom(room) {
     }
     if (room.state) renderState(room.state);
   });
+  room.onMessage('FISH_EATEN', (msg) => showEatenFishSplash(msg.fish, msg.eatenFish));
   room.onMessage('PENDING_FISH_DISCARD_CHOICE', (msg) => {
     // ZGŁOSZONY BŁĄD: Great White Shark — TA wiadomość idzie do KAŻDEGO
     // dotkniętego gracza OSOBNO (nie tylko odkrywającego, który dostaje
@@ -3063,6 +3239,10 @@ function wireRoom(room) {
     // REVEAL_FISH_RESULT.pendingItemDiscardPerPlayer, patrz niżej).
     pendingItemDiscardChoice = { eligibleItems: msg.eligibleItems };
     log('Whale of Rocabarraigh: discard one item', 'log-error');
+    if (room.state) renderState(room.state);
+  });
+  room.onMessage('KNOWN_TOPS', (msg) => {
+    myKnownTops = msg.shoals;
     if (room.state) renderState(room.state);
   });
   room.onMessage('WHISPERING_SKULL_PEEK_RESULT', (msg) => {
@@ -3248,8 +3428,8 @@ function wireRoom(room) {
       pendingRefreshDiceChoice = { remaining: msg.pendingRefreshDiceCount, itemName: msg.item?.name };
       renderRefreshDiceChoiceModal();
     }
-    if (msg.pendingColumnPeek) {
-      pendingColumnPeekChoice = { line: 'column', source: msg.item?.name };
+    if (msg.pendingColumnPeek || msg.pendingRowPeek) {
+      pendingColumnPeekChoice = { line: msg.pendingRowPeek ? 'row' : 'column', source: msg.item?.name };
     }
     if (msg.pendingShoalReorderCount) {
       pendingShoalSelectionForReorder = { count: msg.pendingShoalReorderCount };
@@ -3302,12 +3482,14 @@ function wireRoom(room) {
   });
   room.onMessage('REFRESH_DICE_CHOICE_RESULT', (msg) => {
     log(`Refreshed: ${msg.values.join(', ')}`, 'log-ok');
+    showDiceRoll(msg.dice ?? []);
     pendingRefreshDiceChoice = null;
     renderRefreshDiceChoiceModal();
     if (room.state) renderState(room.state);
   });
   room.onMessage('FRESH_DICE_REROLL_CHOICE_RESULT', (msg) => {
     log(msg.values.length ? `Rerolled: ${msg.values.join(', ')}` : 'No active dice to reroll', 'log-ok');
+    showDiceRoll(msg.dice ?? []);
     pendingFreshDiceRerollChoice = null;
     renderFreshDiceRerollChoiceModal();
     if (room.state) renderState(room.state);
@@ -3339,12 +3521,16 @@ function wireRoom(room) {
   room.onMessage('REFRESH_CHOICE_PENDING', (msg) => {
     pendingRefreshChoice = msg;
     refreshSelectedIds = [];
+    if (msg.justRolled) showDiceRoll(msg.candidates, msg.candidates.map((_, i) => i).filter((i) => i >= msg.freshCount || msg.rerolledFreshIndices.includes(i)));
     renderRefreshModal();
+    if (room.state) renderState(room.state);
   });
-  room.onMessage('REFRESH_CHOICE_RESOLVED', () => {
+  room.onMessage('REFRESH_CHOICE_RESOLVED', (msg) => {
+    if (msg.dice) showDiceRoll(msg.dice, msg.rolled);
     pendingRefreshChoice = null;
     refreshSelectedIds = [];
     renderRefreshModal();
+    if (room.state) renderState(room.state);
   });
   room.onMessage('OVERFISHING_REGRET_DRAWN', () => log('Overfishing: drew a Regret', 'log-error'));
   room.onMessage('HAND_TRADE_CATCH_PERFORMED', (msg) => {
@@ -3376,6 +3562,11 @@ function wireRoom(room) {
     log(`${playerName(msg.playerId)} used the Life Preserver: ${msg.location === 'sea' ? '−2 Difficulty' : '−2$ in a shop'}`, 'log-ok');
   });
   room.onMessage('SCORE_RESULT', showFinalScores);
+  room.onMessage('REGRET_DISCARD_PENDING', (msg) => {
+    regretPickCount = msg.count;
+    regretPicks = [];
+    renderRegretPickModal();
+  });
   room.onMessage('REGRET_STEAL_PENDING', (msg) => {
     $('regretStealModal').classList.toggle('hidden', !msg.count);
     $('regretStealSub').textContent = `The Regret deck is empty. Choose a player and take a random Regret from them. Remaining: ${msg.count}.`;
@@ -3437,21 +3628,16 @@ function renderState(state) {
   lastActivePlayerId = state.activePlayerId;
   const turnBanner = $('turnBanner');
 
-  if (state.phase === 'declaration' && lastDeclarationDay !== state.day) {
-    // Wykryto NOWĄ fazę Declaration (inny dzień niż ostatnio widziany) -> reset.
-    lastDeclarationDay = state.day;
-    myDeclaredThisPhase = false;
-    declarationEquipStep = false;
-  }
-
   if (state.phase.startsWith('action')) {
     turnBanner.textContent = isMyTurn ? 'YOUR TURN' : `Turn: ${playerName(state.activePlayerId)}`;
     turnBanner.classList.toggle('mine', isMyTurn);
   } else if (state.phase === 'declaration') {
-    turnBanner.textContent = myDeclaredThisPhase
-      ? `${me()?.location === 'port' ? 'Port' : 'Sea'} chosen, waiting for other players...`
-      : 'Choose Sea or Port';
-    turnBanner.classList.toggle('mine', myDeclaredThisPhase);
+    const mineToChoose = state.declaringPlayerId === room.sessionId;
+    turnBanner.textContent = mineToChoose ? 'Choose Sea or Port' : `${playerName(state.declaringPlayerId)} chooses Sea or Port`;
+    turnBanner.classList.toggle('mine', mineToChoose);
+  } else if (state.phase === 'refresh') {
+    turnBanner.textContent = pendingRefreshChoice ? 'Roll your dice' : dayRollStatus(state);
+    turnBanner.classList.toggle('mine', !!pendingRefreshChoice);
   } else {
     turnBanner.textContent = '';
     turnBanner.classList.remove('mine');
@@ -3466,6 +3652,7 @@ function renderState(state) {
   if (isMyTurn && state.phase.startsWith('action') && mine?.location === 'sea' && mine.devVisibleFreshDice.length === 0) {
     hint = `${hint ? hint + '. ' : ''}No active dice: eat a fish or use a card to get dice back, or pass.`;
   }
+  if (mustResolveRevealedFish(state)) hint = `${hint ? hint + '. ' : ''}Catch the fish you revealed or take a Dink.`;
   actionHintEl.textContent = hint;
 
   // Przed planszą: przycina selectedDiceIndices, z których korzysta plansza.
@@ -3499,8 +3686,10 @@ function renderState(state) {
   // serwera, jeśli gracz ma nierozstrzygnięty Refresh z przybycia do Portu
   // (beginPortArrivalRefresh) — tu blokujemy TEŻ klient-side, żeby gracz
   // widział wyszarzony przycisk zamiast mylącego komunikatu błędu.
-  btnPassEl.disabled = !isMyTurn || !state.phase.startsWith('action') || !!pendingRefreshChoice;
+  btnPassEl.disabled = !isMyTurn || !state.phase.startsWith('action') || !!pendingRefreshChoice || mustResolveRevealedFish(state);
+  btnPassEl.title = mustResolveRevealedFish(state) ? 'Catch the fish you revealed or take a Dink first' : '';
   renderHand(); // odśwież stan disabled przycisków na kartach
+  renderMountModal();
   renderDinks(); // odśwież stan disabled/wybrany przycisków Dinków
   renderSupplies(); // odśwież stan disabled/wybrany przycisków Supply
   Fx.onState(state, room.sessionId);
@@ -3647,6 +3836,15 @@ function selectedDiceSum() {
   return selectedDiceIndices.reduce((sum, i) => sum + (dice[i] ?? 0), 0);
 }
 
+/** Odkrytą w tej turze rybę trzeba złowić albo wziąć za nią Dinka (jak shoalToResolve na serwerze). */
+function mustResolveRevealedFish(state) {
+  const p = me();
+  const i = p?.revealedShoalIndexThisTurn ?? -1;
+  if (i < 0 || state.activePlayerId !== room.sessionId || p.location !== 'sea') return false;
+  const shoal = state.shoals[i];
+  return !!shoal?.revealedFishName && p.devVisibleFreshDice.length > 0 && shoal.depth <= p.boatDepth && !isOutsideMyColumn(i);
+}
+
 function getFishBlockReason(state, effectiveDifficulty, isDecline, shoalIndex) {
   const base = getBaseActionBlockReason(state);
   if (base) return base;
@@ -3781,25 +3979,13 @@ function computeEffectiveDifficultyPreview(fish, shoalRevealedDelta) {
     location: p.location,
   };
   let modifier = shoalRevealedDelta || 0;
-  // ZGŁOSZONE ŻĄDANIE: "modyfikator trudności dla foul fish z karty Orca
-  // ma być widoczny jako -1 obok trudności na karcie ryby" — Orca jest
-  // TERAZ trwale w RĘCE (myHand), nie zamontowana (mountedFish) — patrz
-  // fishing.ts, hasPreventSellSelf. KLON logiki orcaFoulFishDifficultyBonus
-  // w shared/engine/mountedPassiveAbilities.ts, TYLKO do podglądu PRZED
-  // wysłaniem akcji — silnik i tak liczy to sam.
-  if (fish.type === 'foul' && myHand.some((f) => f.name === 'Orca')) {
-    modifier -= 1;
-  }
-  // Eversquid w ręce: ryby Fair są o 1 łatwiejsze (tak samo liczy silnik).
-  if (fish.type === 'fair' && myHand.some((f) => f.name === 'Eversquid')) modifier -= 1;
+  // Orca i Eversquid przy graczu: ryby Foul / Fair są o 1 łatwiejsze (tak samo liczy silnik).
+  if (fish.type === 'foul' && myAttached.some((f) => f.name === 'Orca')) modifier -= 1;
+  if (fish.type === 'fair' && myAttached.some((f) => f.name === 'Eversquid')) modifier -= 1;
   // Sub Matriarch (specialCondition, "+1 * COUNT(HAND, TYPE:FISH)") —
   // KLON logiki z shared/rules/specialCases.ts (isHandFishCountDifficultyPattern).
-  // ZGŁOSZONE ROZSZERZENIE: "Orca, whispering skull, iron coffin i inne
-  // ryby mount_to-player nie liczą się do licznika difficulty ryby Sub
-  // Matriarch" — wykluczamy te karty (PERMANENT_UNSELLABLE_HAND_NAMES)
-  // z liczby, tak samo jak w silniku (fishing.ts).
   if (fish.specialCondition && /MODIFY_DIFFICULTY\(SELF,\s*\+1\s*\*\s*COUNT\(HAND,\s*TYPE:FISH\)\)/i.test(fish.specialCondition)) {
-    modifier += myHand.filter((f) => !PERMANENT_UNSELLABLE_HAND_NAMES.includes(f.name)).length;
+    modifier += myHand.length;
   }
   if (p.equippedRodEffectDsl) {
     try { modifier += computeDifficultyModifierClient(JSON.parse(p.equippedRodEffectDsl), ctx); } catch (e) { /* ignoruj niesparsowalne */ }
@@ -3862,7 +4048,10 @@ document.querySelectorAll('[data-board-tab]').forEach((btn) => btn.addEventListe
   renderState(room.state);
 }));
 
-const isTurnOf = (p, state) => p.id === state.activePlayerId && state.phase.startsWith('action');
+const isTurnOf = (p, state) => (p.id === state.activePlayerId && state.phase.startsWith('action')) || p.id === state.declaringPlayerId;
+
+/** Sprzęt zakłada się na morzu, w swojej turze, przed pierwszą akcją dnia. */
+const canEquipNow = (state) => !!me()?.equipOpen && state.activePlayerId === room.sessionId && state.phase.startsWith('action');
 function boatChip(p, className, state) {
   return `<div class="${className}${isTurnOf(p, state) ? ' active' : ''}" title="${p.name}${isTurnOf(p, state) ? ': playing now' : ''}">${renderBoat(p.dieColor)}<span>${p.name}</span></div>`;
 }
@@ -3901,7 +4090,7 @@ function trackActivity(state) {
     day: state.day, phase: state.phase, active: state.activePlayerId,
     shoals: state.shoals.map((s) => s.revealedFishName),
     players: new Map([...state.players.entries()].map(([id, p]) => [id, {
-      location: p.location, depth: p.boatDepth, fish: p.handFishCount + p.mountedFish.length, dinks: p.handDinksCount,
+      location: p.location, depth: p.boatDepth, fish: p.handFishCount + p.mountedFish.length + JSON.parse(p.attachedFishJson).length, dinks: p.handDinksCount,
       regrets: p.regretCardCount, rod: p.equippedRodName, reel: p.equippedReelName,
     }])),
   };
@@ -3941,6 +4130,15 @@ const DAY_INFO = [
 const MADNESS_ROWS = [[0, 0], [1, 3], [4, 6], [7, 9], [10, 12], [13, Infinity]];
 const DIFFICULTY_BY_DEPTH = { 1: ['0–2', '1–3', '2–4'], 2: ['1–3', '2–4', '3–5'], 3: ['2–4', '3–5', '4+'] };
 
+// Te same ścianki co PLAYER_DIE_FACES, TACKLE_DIE_FACES i OMEN_DIE_FACES na serwerze.
+const DICE_INFO = [
+  { name: 'Player', color: 'player', sides: [1, 1, 2, 3] },
+  { name: 'Blue tackle', color: 'blue', sides: [0, 0, 1, 2] },
+  { name: 'Green tackle', color: 'green', sides: [1, 1, 2, 3] },
+  { name: 'Orange tackle', color: 'orange', sides: [2, 2, 3, 3] },
+  { name: 'Red omen', color: 'omen', sides: [1, 2, 3, 4] },
+];
+
 const INFO_TIPS = {
   day: (el) => {
     const only = Number(el.dataset.day);
@@ -3958,6 +4156,8 @@ const INFO_TIPS = {
       return `<tr class="${inRow(cards) ? 'now' : ''}"><td class="m-players">${eyes}</td><td class="m-cards">${to === Infinity ? `${from}+` : from === to ? from : `${from}–${to}`}</td><td class="m-fair">${signed(valueAfterMadness(10, 'fair', from) - 10)}</td><td class="m-foul">${signed(valueAfterMadness(10, 'foul', from) - 10)}</td><td class="m-dice">${getMaxDiceForRegretCount(from)}</td><td class="m-shops">${discount ? `−${discount}$` : '='}</td></tr>`;
     }).join('')}</table>`;
   },
+  dice: () => `<h3>Dice</h3><table class="dice-table"><tr><th>Die</th><th>Sides</th></tr>${DICE_INFO.map(({ name, color, sides }) =>
+    `<tr><td>${name}</td><td><div class="dice-sides">${sides.map((v) => `<div class="die" data-die-color="${color}" data-die-value="${v}"></div>`).join('')}</div></td></tr>`).join('')}</table>`,
   depth: (el) => `<h3>Fish difficulty</h3><table><tr><th>Depth</th><th>Small</th><th>Middling</th><th>Large</th></tr>${[1, 2, 3].map((d) =>
     `<tr class="${Number(el.dataset.depth) === d ? 'now' : ''}"><td>${DEPTH_NUMERALS[d]}</td>${DIFFICULTY_BY_DEPTH[d].map((r) => `<td>${r}</td>`).join('')}</tr>`).join('')}</table>`,
 };
@@ -3971,6 +4171,7 @@ function showInfoTip(target) {
   tip.classList.toggle('hidden', !el);
   if (!el) return;
   tip.innerHTML = INFO_TIPS[el.dataset.info](el);
+  tip.querySelectorAll('[data-die-color]').forEach((die) => applyDieVisual(die, Number(die.dataset.dieValue), die.dataset.dieColor));
   tip.classList.toggle('madness', el.dataset.info === 'madness');
   const at = el.getBoundingClientRect();
   const { width, height } = tip.getBoundingClientRect();
@@ -4080,12 +4281,6 @@ function renderSeaBoard(state) {
     || !!pendingRefreshChoice || !!pendingPeekChoice || !!pendingTackleActivation || !!pendingRefreshDiceChoice
     || !!pendingFreshDiceRerollChoice || !!pendingIncrementDiceChoice || !!pendingColumnPeekChoice || !!pendingCatchChoice || !!pendingOptionalReveal;
   state.shoals.forEach((s, i) => {
-    // Jeśli ten shoal ZOSTAŁ oficjalnie odkryty (revealedFishName), nasza
-    // prywatna wiedza z podglądu jest już albo redundantna (to ta sama
-    // ryba, teraz i tak widoczna dla wszystkich), albo nieaktualna (wierzch
-    // shoala się zmienił) — w obu przypadkach nie ma sensu jej dłużej trzymać.
-    if (myKnownShoalTop?.shoalIndex === i && s.revealedFishName) myKnownShoalTop = null;
-
     let fish = null;
     let effectivePreview = null;
     if (s.revealedFishName && s.revealedFishJson) {
@@ -4118,10 +4313,10 @@ function renderSeaBoard(state) {
     // czysty podgląd wierzchu Shoala, BEZ opcji przełożenia na spód (w
     // przeciwieństwie do Can of Worms) i BEZ limitu "1 na turę WSPÓLNY z
     // Can of Worms" — to OSOBNY, dodatkowy limit (whisperingSkullUsedThisTurn).
-    const hasWhisperingSkullMounted = (myLoc?.mountedFish ?? []).some((m) => m.fishName === 'Whispering Skull');
+    const hasWhisperingSkullMounted = myAttached.some((f) => f.name === 'Whispering Skull');
     const canWhisperingSkullPeek = hasWhisperingSkullMounted && canActAtSeaNow(state) && !s.revealedFishName
       && !hasPendingDecision && !wrongDepthForThisShoal && !whisperingSkullUsedThisTurn;
-    const knownTop = myKnownShoalTop?.shoalIndex === i ? myKnownShoalTop : null;
+    const knownTops = myKnownTops[i] ?? [];
 
     // Na wyraźne żądanie: wybór, KTÓRY Shoal podejrzeć (PEEK_FISH, np.
     // Eyefish) NIE jest już osobnym okienkiem z listą — gracz klika
@@ -4130,7 +4325,7 @@ function renderSeaBoard(state) {
     // sytuacji, NIE jest dostępny do wyboru (nie ma sensu podglądać
     // ponownie tego, co już wiadomo/widać).
     const isPeekChoiceActive = pendingPeekChoice?.remaining > 0;
-    const peekChoiceEligible = isPeekChoiceActive && !s.revealedFishName && !knownTop && s.remainingCount > 0;
+    const peekChoiceEligible = isPeekChoiceActive && !s.revealedFishName && pendingPeekChoice?.lastShoal !== i && s.remainingCount > 0;
 
     // ZGŁOSZONY BŁĄD: "Curious Spyglass nie działa - po użyciu go chcę
     // móc kliknąć wybrany shoal (podobnie jak eyefish)" — poprzednia
@@ -4141,7 +4336,7 @@ function renderSeaBoard(state) {
     // (shoalIndex % 3) i zwraca podgląd WSZYSTKICH TRZECH Głębokości w
     // tej kolumnie. Dowolny nieodkryty shoal w kolumnie kwalifikuje się —
     // wybór PEŁNEJ kolumny, nie pojedynczej karty, więc "już podejrzane"
-    // (knownTop) nie ma tu znaczenia jak przy Can of Worms.
+    // (knownTops) nie ma tu znaczenia jak przy Can of Worms.
     const isColumnPeekChoiceActive = !!pendingColumnPeekChoice;
     const columnPeekEligible = isColumnPeekChoiceActive && !s.revealedFishName;
 
@@ -4184,12 +4379,12 @@ function renderSeaBoard(state) {
       const backSize = s.topCardSize || (s.remainingCount > 0 ? 'middling' : '');
       el.innerHTML = `
         ${renderShoalBackArt(s.depth, backSize)}
-        <div class="count">${s.remainingCount}<small>cards</small></div>
-        ${knownTop ? `<div style="font-size:11px; color:var(--accent);" title="Only you can see this">top: <b>${knownTop.fishName}</b></div>` : ''}
+        <div class="count">${FISH_SIZE_LABELS[s.topCardSize] ? `<span class="back-size" title="Size of the top fish">${FISH_SIZE_LABELS[s.topCardSize]}</span>` : ''}${s.remainingCount}<small>cards</small></div>
+        ${knownTops.length ? `<div class="known-tops${knownTops.length > 1 ? ' many' : ''}" title="Only you can see this">${knownTops.length > 1 ? knownTops.map((name, n) => `<div>${n + 1}. ${name}</div>`).join('') : `<div>Top: ${knownTops[0]}</div>`}</div>` : ''}
         ${peekPrompt
           ? (peekChoiceEligible || columnPeekEligible
             ? `<div><button class="primary peek-button">${peekPrompt.button}</button></div>`
-            : `<div class="peek-unavailable">${knownTop ? 'Already peeked' : 'Unavailable'}</div>`)
+            : `<div class="peek-unavailable">${pendingPeekChoice?.lastShoal === i ? 'Already peeked' : 'Unavailable'}</div>`)
           : `<div><button data-reveal-shoal="${i}" ${canRevealNow ? '' : 'disabled'} title="Free, once per turn">Reveal</button></div>`}
         ${canPeek && !isPeekChoiceActive && !isColumnPeekChoiceActive ? `<div><button data-peek-shoal="${i}" style="font-size:11px;">Can of Worms</button></div>` : ''}
         ${canWhisperingSkullPeek && !isPeekChoiceActive && !isColumnPeekChoiceActive ? `<div><button data-whispering-skull-peek="${i}" style="font-size:11px;">Whispering Skull</button></div>` : ''}
@@ -4362,6 +4557,10 @@ function renderPort(state) {
   $('rodDeckSizeLabel').textContent = state.rodDeckSize ?? '?';
   $('reelDeckSizeLabel').textContent = state.reelDeckSize ?? '?';
 
+  const sellBtn = $('fishMongerBtn');
+  sellBtn.disabled = !canBuyPort || hasPending || myHand.length === 0;
+  sellBtn.title = me?.location !== 'port' ? 'You can sell fish when you are in Port' : !canBuyPort ? 'Wait for your turn' : myHand.length === 0 ? 'You have no fish to sell' : 'Sell fish';
+
   renderShopTierButtons('supplyShopButtons', 'supply', canBuyPort && !hasPending && !me?.supplyShopVisitedToday, me?.supplyShopVisitedToday);
   renderShopTierButtons('tackleDiceShopButtons', 'tackleDice', canBuyPort && !hasPending && !me?.tackleDiceShopVisitedToday, me?.tackleDiceShopVisitedToday);
   // ZGŁOSZONE ŻĄDANIE: "Sklep z wędkami i sklep z kołowrotkami to mają być
@@ -4443,12 +4642,51 @@ function toggleLifePreserver() {
   renderState(room.state);
 }
 
-function renderLifePreserver(state) {
-  const modal = $('lifePreserverModal');
-  const iAmDecider = state.pendingLifePreserverDeciderId === room.sessionId;
-  modal.classList.toggle('hidden', !iAmDecider);
-  if (!iAmDecider) return;
+/** Na kogo czeka poranny rzut. */
+function dayRollStatus(state) {
+  const decider = state.pendingLifePreserverDeciderId;
+  if (decider === room.sessionId) return 'You rolled highest. Who gets the Life Preserver?';
+  if (decider) return `${playerName(decider)} rolled highest and chooses who gets the Life Preserver`;
+  const rolling = [...state.players.values()].filter((p) => !p.hasRolled).map((p) => p.name);
+  return rolling.length ? `Waiting for ${rolling.join(', ')} to roll` : '';
+}
 
+/** Poranny rzut wszystkich graczy. Okienko stoi, aż najwyższy rzut odda Koło Ratunkowe. */
+function renderLifePreserver(state) {
+  const show = state.phase === 'refresh' && !pendingRefreshChoice && state.players.size > 1;
+  $('lifePreserverModal').classList.toggle('hidden', !show);
+  if (!show) return;
+  const iAmDecider = state.pendingLifePreserverDeciderId === room.sessionId;
+  $('dayRollStatus').textContent = dayRollStatus(state);
+
+  const rows = $('dayRollRows');
+  const order = [...state.playerOrder];
+  const from = Math.max(0, order.indexOf(state.firstPlayerId));
+  [...order.slice(from), ...order.slice(0, from)].forEach((id, i) => {
+    const p = state.players.get(id);
+    const dice = p.hasRolled ? [...p.devVisibleFreshDice] : [];
+    // Wiersz budujemy od nowa tylko po zmianie, żeby animacja rzutu nie startowała przy każdym odświeżeniu.
+    const key = `${state.day}|${id}|${p.hasRolled}|${dice}`;
+    let row = rows.children[i];
+    if (!row) { row = document.createElement('div'); rows.appendChild(row); }
+    row.className = `day-roll-row${id === state.pendingLifePreserverDeciderId ? ' highest' : ''}`;
+    if (row.dataset.key === key) return;
+    row.dataset.key = key;
+    row.innerHTML = '<span class="roll-name"></span><span class="roll-dice"></span><span class="roll-total"></span>';
+    row.children[0].textContent = p.name;
+    if (!p.hasRolled) { row.children[1].textContent = 'Rolling...'; return; }
+    dice.forEach((value, n) => {
+      const die = document.createElement('div');
+      die.className = 'die';
+      row.children[1].appendChild(die);
+      if (id === room.sessionId) applyDieVisual(die, value, p.devVisibleFreshDiceColors[n], id);
+      else tumbleDie(die, value, p.devVisibleFreshDiceColors[n], id, n * 90);
+    });
+    row.children[2].textContent = dice.reduce((a, b) => a + b, 0);
+  });
+
+  $('lifePreserverChoices').innerHTML = '';
+  if (!iAmDecider) return;
   const choicesDiv = $('lifePreserverChoices');
   choicesDiv.innerHTML = '';
   state.players.forEach((p, id) => {
@@ -4467,13 +4705,12 @@ function describePassiveEffect(effect) {
   const dsl = JSON.stringify(effect);
   const has = (name) => dsl.includes(`"${name}"`);
   const parts = [];
-  if (has('PREVENT_SELL')) parts.push('Cannot be sold or mounted');
   if (has('MODIFY_DIFFICULTY')) parts.push(`While you have it, ${has('FOUL_FISH') ? 'Foul' : 'Fair'} fish: Difficulty -1`);
   if (has('RESTRICT_CATCH_COLUMN')) parts.push('You can only fish in this column for the rest of the week');
   if (has('BEFORE_DRAW_REGRET')) parts.push('Draw 1 extra Regret whenever you draw Regret');
   if (has('OMEN')) parts.push('Gain 1 Omen die');
   if (has('PEEK_FISH')) parts.push('Once per turn, peek at the top fish of a shoal');
-  if (has('OFFER_TO_PLAYER')) parts.push('Cannot be sold or mounted', 'Offer 2 Regrets to a player, who refreshes 1 die if they accept');
+  if (has('OFFER_TO_PLAYER')) parts.push('Offer 2 Regrets to a player, who refreshes 1 die if they accept');
   return parts.join(' + ') || null;
 }
 
@@ -4561,7 +4798,7 @@ function describeEffectBriefly(effect) {
     FIRST_CATCH_OF_DAY: `First catch of the day: ${innerEffect ? describeEffectBriefly(innerEffect) : '?'}`,
     PLAYER_WITH_MOST: `Player with the most ${identArgs[0] ?? '?'}`,
     ONCE_PER_DAY: `Once per day: ${innerEffect ? describeEffectBriefly(innerEffect) : '?'}`,
-    DISPLAY_FACE_UP: null, // instrukcja fizyczna dla planszy, nie efekt gry
+    DISPLAY_FACE_UP: 'Stays with you, cannot be sold or mounted',
     // POPRAWKA: klucz musiał być DOKŁADNIE "MODIFIER:PASSIVE" (z dwukropkiem,
     // tak samo jak w danych) — "MODIFIER" bez sufiksu nigdy nie pasował do
     // `effect.name in labels`, więc opisywacz spadał do fallbacku pokazującego
@@ -4587,7 +4824,7 @@ function describeEffectBriefly(effect) {
     FLIP_CARD: 'Flip your Can of Worms',
     MODIFY_DIFFICULTY: `Difficulty ${(numArg ?? 0) > 0 ? '+' : ''}${numArg ?? 0}`,
     REVEAL_CARDS: 'Reveal every shoal in this column',
-    MOUNT_TO_PLAYER: 'Stays with you',
+    MOUNT_TO_PLAYER: 'Stays with you, cannot be sold or mounted',
     GIVE_CARD_TO: `Give a ${identArgs[1] ?? 'Regret'} card to a player`,
     TAKE_CARD_FROM: `Take a ${identArgs[1] ?? 'Regret'} card from a player`,
   };
@@ -4616,6 +4853,8 @@ function renderFishCardArt(fish, effectivePreview) {
     ${renderFishIcons(fish, effectivePreview)}`;
 }
 
+const FISH_SIZE_LABELS = { small: 'Small', middling: 'Middling', large: 'Large' };
+
 const iconNumber = (value, y, color) => `<text x="50" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="46" font-weight="900" font-family="'Alfa Slab One', Georgia, serif" fill="${color}">${value}</text>`;
 
 /** Ikony na karcie ryby. Ryby bez wartości lub trudności nie mają danej ikony.
@@ -4639,6 +4878,7 @@ function renderFishIcons(fish, effectivePreview) {
         <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#c9252b" stroke="#4a0a0d" stroke-width="6"/>
         <g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="26" r="7"/><path d="M50 34 V78 M35 44 H65 M24 56 C26 71 37 78 50 78 C63 78 74 71 76 56"/></g></svg></div>` : ''}
       ${fish.depth ? `<div class="icon-depth">${['', 'I', 'II', 'III'][fish.depth]}</div>` : ''}
+      ${FISH_SIZE_LABELS[fish.size] ? `<div class="icon-size">${FISH_SIZE_LABELS[fish.size]}</div>` : ''}
       ${changed ? `<div class="base-difficulty">${base}</div>` : ''}
       ${hasDifficulty ? `<div class="icon-difficulty">
         <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#14263c" stroke="#08111c" stroke-width="5"/>
@@ -4750,14 +4990,12 @@ function renderCanOfWormsModal() {
     room.send('RESOLVE_CAN_OF_WORMS', { shoalIndex: canOfWormsPeekResult.shoalIndex, moveToBottom: false });
     // "Na wierzchu" -> ta sama ryba nadal tam jest, więc nasza wiedza z
     // podglądu ZOSTAJE aktualna, aż ktoś ją oficjalnie odkryje.
-    myKnownShoalTop = { shoalIndex: canOfWormsPeekResult.shoalIndex, fishName: canOfWormsPeekResult.fish.name };
     canOfWormsPeekResult = null;
     renderState(room.state);
   });
   body.querySelector('button[data-worms-bottom]').addEventListener('click', () => {
     room.send('RESOLVE_CAN_OF_WORMS', { shoalIndex: canOfWormsPeekResult.shoalIndex, moveToBottom: true });
     // "Na spód" -> wierzch shoala się zmienił, nasza wiedza jest już NIEAKTUALNA.
-    myKnownShoalTop = null;
     canOfWormsPeekResult = null;
     renderState(room.state);
   });
@@ -4788,7 +5026,7 @@ function renderCatchFishDiscardModal() {
 
   const { fish, eligibleFishIds } = pendingCatchFishDiscardChoice;
   $('catchFishDiscardSub').textContent =
-    `${fish.name}: discard one small fish from your hand.`;
+    `${fish.name} eats one of your small fish. Choose which one.`;
 
   const grid = $('catchFishDiscardOptions');
   grid.innerHTML = '';
@@ -4803,7 +5041,7 @@ function renderCatchFishDiscardModal() {
       <div class="card-bottom-panel">
         <div class="name">${candidate.name}</div>
         <div class="actions">
-          <button data-discard-fish="${fishId}">Discard</button>
+          <button data-discard-fish="${fishId}">Feed to the shark</button>
         </div>
       </div>
     ` : `
@@ -4963,7 +5201,9 @@ function renderRefreshModal() {
     // Kliknięta kość jest zamrożona, wszystkie pozostałe idą do przerzutu.
     const { freshDice, spentDiceCount } = pendingRefreshChoice;
     const toReroll = freshDice.map((_, i) => i).filter((i) => !refreshSelectedIds.includes(i));
-    $('refreshSub').textContent = `${freshDice.length ? 'Click the dice you want to freeze. All others are rerolled' : 'You have no active dice to freeze'}${spentDiceCount ? `, together with your ${spentDiceCount} spent ${spentDiceCount === 1 ? 'die' : 'dice'}` : ''}.`;
+    const firstRoll = pendingRefreshChoice.context === 'dayStart' && !freshDice.length;
+    $('refreshTitle').textContent = pendingRefreshChoice.context === 'dayStart' ? 'Morning roll' : 'Refresh dice';
+    $('refreshSub').textContent = firstRoll ? 'Roll your dice for today.' : `${freshDice.length ? 'Click the dice you want to freeze. All others are rerolled' : 'You have no active dice to freeze'}${spentDiceCount ? `, together with your ${spentDiceCount} spent ${spentDiceCount === 1 ? 'die' : 'dice'}` : ''}.`;
     freshDice.forEach((die, i) => {
       const frozen = refreshSelectedIds.includes(i);
       const btn = document.createElement('button');
@@ -4984,7 +5224,7 @@ function renderRefreshModal() {
       grid.appendChild(btn);
     });
     const count = toReroll.length + spentDiceCount;
-    confirmBtn.textContent = count ? `Reroll ${count} ${count === 1 ? 'die' : 'dice'}` : 'Continue';
+    confirmBtn.textContent = count ? `${firstRoll ? 'Roll' : 'Reroll'} ${count} ${count === 1 ? 'die' : 'dice'}` : 'Continue';
     confirmBtn.disabled = false;
     confirmBtn.onclick = () => {
       room.send('CHOOSE_DICE_TO_REROLL', { freshIndicesToReroll: toReroll });
@@ -5120,11 +5360,13 @@ function renderOpponentChoice(state) {
   // faktycznej karty (Bathyphysa Conifera/Abyssal Colony też wywołują TEN
   // SAM mechanizm CHOOSE_OPPONENT) — teraz dynamiczny, z prawdziwej nazwy.
   $('opponentChoiceTitle').textContent = `${pendingOpponentChoice.fish.name} : who gets it?`;
-  div.innerHTML = `<div style="font-size:12px; margin-bottom:6px;">Revealed: <b>${pendingOpponentChoice.fish.name}</b></div>`;
+  div.innerHTML = '';
+  fillFishCard($('opponentChoiceCard'), pendingOpponentChoice.fish);
   pendingOpponentChoice.optionPlayerIds.forEach((playerId) => {
     const btn = document.createElement('button');
     btn.textContent = `Give to ${playerName(playerId)}`;
     btn.addEventListener('click', () => {
+      opponentChoiceCardRect = $('opponentChoiceCard').getBoundingClientRect();
       room.send('RESOLVE_OPPONENT_CHOICE', { shoalIndex: pendingOpponentChoice.shoalIndex, chosenPlayerId: playerId });
     });
     div.appendChild(btn);
@@ -5132,6 +5374,7 @@ function renderOpponentChoice(state) {
 }
 
 const MONEY_TRACK_X = [680, 754, 825, 899, 975, 1050, 1125, 1199, 1275, 1350, 1436];
+const MOUNT_SLOT_NAMES = ['Trophy ×2', 'Prize Catch ×3', 'Trophy ×2'];
 const TROPHY_SLOTS = [['mount_x2_a', 8.6, '×2'], ['mount_x3', 41.1, '×3'], ['mount_x2_b', 73.2, '×2']];
 // Kolory bez wgranej karty: zapamiętane, żeby nie pytać o plik przy każdym renderze.
 const missingPlayerCards = new Set();
@@ -5139,23 +5382,23 @@ const missingPlayerCards = new Set();
 /** Karta gracza: obrazek i pola z danymi. Kości dokłada renderPlayers(). */
 function renderPlayerBoard(p, isOwn) {
   const noArt = missingPlayerCards.has(p.dieColor);
+  const canMount = isOwn && canMountNow();
+  const freeSlots = canMount ? TROPHY_SLOTS.map(([slot, left], i) => ({ left, i, free: !p.mountedFish.some((m) => m.slotId === slot) })).filter((s) => s.free) : [];
   const money = Math.max(0, p.fishbucks);
   const moneyX = MONEY_TRACK_X[Math.min(money, 10)] / 15.25;
   const showAmount = noArt || money > 10;
   const label = (left, text, top) => `<span class="board-label" style="left:${left}%; top:${top}%;">${text}</span>`;
   // Karty wsunięte pod krawędź: trofea nad planszą, sprzęt pod nią, na wysokości swoich slotów.
   const tucked = (cards) => {
-    const filled = cards.filter((c) => c.name);
-    return filled.length ? `<div class="board-tucked">${filled.map((c) =>
-      `<div class="tucked-card${c.planned ? ' planned' : ''}" data-slot="${c.slot}" style="left:${c.left}%; width:${c.width}%;" title="${c.title ?? c.name}"><img src="${c.src}" alt="" onerror="this.remove()">${c.price ?? ''}<span>${c.name}</span></div>`).join('')}</div>` : '';
+    const filled = cards.filter((c) => c.name || c.mount !== undefined);
+    return filled.length ? `<div class="board-tucked">${filled.map((c) => c.mount !== undefined
+      ? `<button class="mount-slot" data-mount-slot="${c.mount}" style="left:${c.left}%; width:${c.width}%;" ${canMount ? '' : 'disabled'}>Mount<b>${MOUNT_SLOT_NAMES[c.mount]}</b></button>`
+      : `<div class="tucked-card" data-slot="${c.slot}" style="left:${c.left}%; width:${c.width}%;" title="${c.title ?? c.name}"><img src="${c.src}" alt="" onerror="this.remove()">${c.price ?? ''}<span>${c.name}</span></div>`).join('')}</div>` : '';
   };
   const trophies = tucked(TROPHY_SLOTS.map(([slot, left], slotIndex) => {
     const fish = p.mountedFish.find((m) => m.slotId === slot);
     if (!fish) {
-      const plan = isOwn && plannedMounts.find((m) => m.slotIndex === slotIndex);
-      const planned = plan && myHand.find((h) => h.id === plan.fishId);
-      if (!planned) return { slot };
-      return { slot, planned: true, left: left - 6.2, width: 30.8, name: 'Not mounted yet', title: `${planned.name}: not mounted yet`, src: `/assets/fish/${planned.id}.png` };
+      return isOwn && p.location === 'port' && myHand.length ? { slot, mount: slotIndex, left: left - 6.2, width: 30.8 } : { slot };
     }
     const points = mountedPoints(p, fish);
     const each = valueAfterMadness(fish.value, fish.type, p.regretCardCount);
@@ -5175,6 +5418,7 @@ function renderPlayerBoard(p, isOwn) {
     <div class="player-board${noArt ? ' no-art' : ''}" style="background:${PLAYER_DIE_COLORS[p.dieColor] ?? PLAYER_DIE_COLORS.red};">
       ${noArt ? '' : `<img class="board-art" src="/assets/player-cards/${p.dieColor}.jpg" alt="">`}
       ${TROPHY_SLOTS.map(([, left, text]) => label(left, text, 1.5)).join('')}
+      ${freeSlots.map(({ left, i }) => `<button class="board-mount" data-mount-slot="${i}" style="left:${left - 6.2}%;" title="Mount a fish here" aria-label="Mount a fish: ${MOUNT_SLOT_NAMES[i]}"></button>`).join('')}
       <div class="board-money${showAmount ? ' labelled' : ''}" style="left:${moneyX}%;" title="${money}$">${showAmount ? `${money}$` : ''}</div>
       <span class="board-label" style="left:42%; top:33%;">Fresh</span>
       <span class="board-label" style="left:78.4%; top:33%;">Spent</span>
@@ -5232,6 +5476,7 @@ function renderPlayers(state, isMyTurn) {
     if (flashingRegretPlayers.has(id)) card.classList.add('regret-flash');
     if (receivingFishPlayers.has(id)) card.classList.add('receiving-fish');
 
+    const attached = JSON.parse(p.attachedFishJson);
     const otherMounted = p.mountedFish.filter((m) => !TROPHY_SLOTS.some(([slotId]) => slotId === m.slotId));
     card.innerHTML = `
       ${renderPlayerBoard(p, isOwn)}
@@ -5240,6 +5485,7 @@ function renderPlayers(state, isMyTurn) {
         <span style="display:inline-flex; align-items:center; gap:3px;"><span style="display:inline-block; width:30px;">${renderBoat(p.dieColor)}</span> <b>${p.location === 'sea' ? 'Sea' : 'Port'}</b></span>
         <span>Hand: <b>${p.handFishCount}</b></span>
         <span class="info-word" data-info="madness" data-player="${id}">Regret: <b>${p.regretCardCount}</b> ${madnessLabel(p.regretCardCount)}</span>
+        ${isOwn ? '<span class="info-word" tabindex="0" data-info="dice">Dice ?</span>' : ''}
         ${id === state.firstPlayerId ? '<span>First player</span>' : ''}
         ${p.connected ? '' : '<span class="away">Disconnected</span>'}
         ${!p.hasLifePreserver ? '' : isOwn
@@ -5248,8 +5494,8 @@ function renderPlayers(state, isMyTurn) {
       </div>
       ${otherMounted.length ? `<div class="mounted-list">${otherMounted.map(m => `${m.fishName} ×${m.multiplier}`).join(', ')}</div>` : ''}
       ${p.clocheOccupied ? `<div class="mounted-list">Cloche ×2: ${p.clocheFishName}, worth ${valueAfterMadness(p.clocheFishValue, p.clocheFishType, p.regretCardCount) * 2}</div>` : ''}
+      ${attached.length ? `<div class="attached-list">${attached.map((f, i) => `<button type="button" data-attached="${i}" title="${f.name}: see the card"><img src="/assets/fish/${f.id}.png" alt=""><span>${f.name}</span>${f.value == null ? '' : `<b class="attached-worth" title="Points at the end of the game">${valueAfterMadness(f.value, f.type, p.regretCardCount)}</b>`}</button>`).join('')}</div>` : ''}
       ${isOwn ? renderRegretWarning(p) : ''}
-      ${isOwn && plannedMounts.length ? `<button class="primary" data-mount-planned style="width:100%; margin-top:8px;" ${isMyTurn ? '' : 'disabled'}>Mount ${plannedMounts.length} fish</button>` : ''}
       ${isOwn ? '<div class="player-actions" id="playerActionsSlot"></div>' : ''}
     `;
     card.querySelector('.board-art')?.addEventListener('error', () => {
@@ -5257,7 +5503,8 @@ function renderPlayers(state, isMyTurn) {
       missingPlayerCards.add(p.dieColor);
       renderState(room.state);
     });
-    card.querySelector('[data-mount-planned]')?.addEventListener('click', sendPlannedMounts);
+    card.querySelectorAll('[data-attached]').forEach((btn) => btn.addEventListener('click', () => showFishCardSplash({ fish: attached[btn.dataset.attached], title: `${p.name} has ${attached[btn.dataset.attached].name}`, button: 'Close', calm: true })));
+    card.querySelectorAll('[data-mount-slot]').forEach((btn) => btn.addEventListener('click', () => openMountModal(Number(btn.dataset.mountSlot))));
     card.querySelector('[data-toggle-life-preserver]')?.addEventListener('click', toggleLifePreserver);
     div.appendChild(card);
     // Własne kości są klikalne i leżą w polu Fresh, u innych graczy to podgląd.
@@ -5305,12 +5552,69 @@ function renderPlayers(state, isMyTurn) {
   }
 }
 
-let plannedMounts = []; // [{ fishId, slotIndex }]: ryby wybrane do wspólnego montażu
+// Montowanie: klik w slot na karcie gracza otwiera wybór ryby. Jedna akcja pozwala
+// zamontować do trzech ryb, więc w okienku można przejść też do innych slotów.
+let plannedMounts = []; // [{ fishId, slotIndex }]
+let mountSlotOpen = null; // indeks slotu, do którego wybieramy rybę
 
-function sendPlannedMounts() {
-  room.send('MOUNT_FISH', { mounts: plannedMounts });
+const canMountNow = () => me()?.location === 'port' && myHand.length > 0
+  && room.state.activePlayerId === room.sessionId && room.state.phase.startsWith('action');
+
+function openMountModal(slotIndex) {
   plannedMounts = [];
-  renderState(room.state);
+  mountSlotOpen = slotIndex;
+  renderMountModal();
+}
+
+function closeMountModal() {
+  mountSlotOpen = null;
+  plannedMounts = [];
+  renderMountModal();
+}
+
+function renderMountModal() {
+  if (mountSlotOpen !== null && !canMountNow()) { mountSlotOpen = null; plannedMounts = []; }
+  const modal = $('mountModal');
+  modal.classList.toggle('hidden', mountSlotOpen === null);
+  if (mountSlotOpen === null) return;
+  const p = me();
+  plannedMounts = plannedMounts.filter((m) => myHand.some((f) => f.id === m.fishId));
+  $('mountSlots').innerHTML = TROPHY_SLOTS.map(([slotId], i) => {
+    const mounted = p.mountedFish.find((m) => m.slotId === slotId);
+    const plan = plannedMounts.find((m) => m.slotIndex === i);
+    const name = mounted?.fishName ?? (plan ? myHand.find((f) => f.id === plan.fishId).name : 'Empty');
+    return `<button data-slot-tab="${i}" class="${i === mountSlotOpen ? 'primary' : ''}" ${mounted ? 'disabled' : ''}>${MOUNT_SLOT_NAMES[i]}<small>${name}</small></button>`;
+  }).join('');
+  const multiplier = mountSlotOpen === 1 ? 3 : 2;
+  $('mountFishOptions').innerHTML = myHand.map((fish) => {
+    const plan = plannedMounts.find((m) => m.fishId === fish.id);
+    const here = plan?.slotIndex === mountSlotOpen;
+    const worth = valueAfterMadness(fish.value ?? 0, fish.type, p.regretCardCount) * multiplier;
+    return `<div class="fishcard ${fish.type === 'foul' ? 'foul' : 'fair'}${here ? ' mount-picked' : ''}">
+      ${renderFishCardArt(fish)}
+      <div class="card-bottom-panel"><div class="name">${fish.name}</div>
+        <div class="effect">Worth ${worth} here</div>
+        <div class="actions"><button data-mount-fish="${fish.id}" class="${here ? 'primary' : ''}">${here ? 'Chosen' : plan ? `Move from ${MOUNT_SLOT_NAMES[plan.slotIndex]}` : 'Choose'}</button></div>
+      </div></div>`;
+  }).join('');
+  const confirm = $('mountConfirm');
+  confirm.disabled = plannedMounts.length === 0;
+  confirm.textContent = plannedMounts.length ? `Mount ${plannedMounts.length} fish` : 'Choose a fish';
+  modal.querySelectorAll('[data-slot-tab]').forEach((btn) => { btn.onclick = () => { mountSlotOpen = Number(btn.dataset.slotTab); renderMountModal(); }; });
+  modal.querySelectorAll('[data-mount-fish]').forEach((btn) => {
+    btn.onclick = () => {
+      const fishId = btn.dataset.mountFish;
+      const wasHere = plannedMounts.some((m) => m.fishId === fishId && m.slotIndex === mountSlotOpen);
+      plannedMounts = plannedMounts.filter((m) => m.fishId !== fishId && m.slotIndex !== mountSlotOpen);
+      if (!wasHere) plannedMounts.push({ fishId, slotIndex: mountSlotOpen });
+      renderMountModal();
+    };
+  });
+  confirm.onclick = () => {
+    room.send('MOUNT_FISH', { mounts: plannedMounts });
+    closeMountModal();
+  };
+  $('mountCancel').onclick = closeMountModal;
 }
 
 function renderHand() {
@@ -5319,21 +5623,12 @@ function renderHand() {
   const myLocation = me()?.location;
   const atSea = myLocation === 'sea';
   const atPort = myLocation === 'port';
-  // Które konkretnie sloty montażowe (indeksy 0/1/2 -> x2/x3/x2) są już
-  // zajęte — na wyraźne żądanie: "jak robię mount fish to każdy wie jaka
-  // mam zamontowaną, wtedy już nie mogę jej odczepić" — 3 sloty muszą być
-  // śledzone INDYWIDUALNIE, nie tylko sumą (patrz slotId w GameState.ts).
-  const mountSlotIds = ['mount_x2_a', 'mount_x3', 'mount_x2_b'];
-  const occupiedSlotIds = new Set((me()?.mountedFish ?? []).map((m) => m.slotId));
-
   const handDiv = $('hand');
   if (myHand.length === 0) {
     handDiv.innerHTML = '<i style="color:var(--text-dim);">empty</i>';
     sellQueue = [];
     showSellQueueModal = false;
     renderSellQueueModal();
-    const emptyBtnContainer = $('sellQueueOpenBtnContainer');
-    if (emptyBtnContainer) emptyBtnContainer.innerHTML = '';
     applyCardStackState('fish');
     return;
   }
@@ -5342,89 +5637,25 @@ function renderHand() {
   const handIds = new Set(myHand.map((f) => f.id));
   sellQueue = sellQueue.filter((id) => handIds.has(id));
 
-  plannedMounts = atPort ? plannedMounts.filter((m) => handIds.has(m.fishId) && !occupiedSlotIds.has(mountSlotIds[m.slotIndex])) : [];
-
   handDiv.innerHTML = '';
-
-  // ZGŁOSZONA NOWA MECHANIKA: "Chcę żeby gdzieś się wyświetlało że mam
-  // kartę Orca. Takie karty MOUNT_TO_PLAYER jak Orca, Whispering Skull,
-  // Iron Coffin powinny wyświetlać się w panelu twoja ręka ale być
-  // niesprzedawalne i non mountable" — te karty NIGDY nie trafiają do
-  // handFish (montują się automatycznie po złowieniu, silnik), więc
-  // renderujemy je tu SPECJALNIE, na podstawie mountedFish (nazwa karty),
-  // jako czysto informacyjne — bez żadnych przycisków akcji.
-  // ZGŁOSZONE SKORYGOWANIE: "chcę by Orca trafiała do ręki, ale nie dało
-  // się jej sprzedać ani mountować ani się jej pozbyć" — Orca/Eversquid
-  // NIE montują się już automatycznie (dane KART mają jawne PREVENT_SELL/
-  // PREVENT_TROPHY, silnik teraz zostawia je w handFish zamiast montować)
-  // — TERAZ renderowane jako część NORMALNEJ ręki (poniżej), z SPECJALNYM
-  // traktowaniem (bez przycisków sprzedaży/montażu). TYLKO te trzy karty
-  // WCIĄŻ montują się automatycznie i nigdy nie trafiają do ręki.
-  // ZGŁOSZONE ROZSZERZENIE: Iron Coffin USUNIĘTA z tej listy — "powinno
-  // być jak Orca — w ręce, non sellable, non mountable" (patrz
-  // fishing.ts, hasPreventSellSelf).
-  const MOUNT_TO_PLAYER_NAMES = ['Whispering Skull', 'Amulet of Agartha'];
-  (me()?.mountedFish ?? []).filter((m) => MOUNT_TO_PLAYER_NAMES.includes(m.fishName)).forEach((m) => {
-    const infoCard = document.createElement('div');
-    infoCard.className = 'fishcard fair';
-    infoCard.style.opacity = '0.85';
-    infoCard.innerHTML = `
-      <div class="card-fallback"></div>
-      <img class="card-img" src="/assets/fish/${m.fishId ?? ''}.png" onerror="this.style.display='none'" alt="" />
-      <div class="card-bottom-panel">
-        <div class="name">${m.fishName}</div>
-        <div class="effect" style="font-size:10px;">Mounted ×${m.multiplier}</div>
-      </div>`;
-    handDiv.appendChild(infoCard);
-  });
 
   myHand.forEach((fish) => {
     const card = document.createElement('div');
     card.className = 'fishcard ' + (fish.type === 'foul' ? 'foul' : 'fair');
     const inQueue = sellQueue.includes(fish.id);
-    // ZGŁOSZONE SKORYGOWANIE: "chcę by Orca trafiała do ręki, ale nie
-    // dało się jej sprzedać ani mountować ani się jej pozbyć" — dane
-    // KART mają jawne PREVENT_SELL(SELF)/PREVENT_TROPHY(SELF), silnik
-    // odrzuca próby sprzedaży/montażu tych kart (patrz selling.ts/
-    // mounting.ts) — tutaj TYLKO UI: ŻADNYCH przycisków akcji, jasny
-    // opis dlaczego, i BRAK możliwości dodania do kolejki sprzedaży.
-    const isPermanentUnsellable = PERMANENT_UNSELLABLE_HAND_NAMES.includes(fish.name);
-
     // Na wyraźne żądanie: przyciski ZALEŻNE OD LOKALIZACJI —
     //   Na morzu: TYLKO "Zjedz" (sprzedaż/montaż/Cloche wymagają Portu, p.16).
-    //   W porcie: TYLKO montaż (x2/x3/x2) + dodanie do kolejki sprzedaży —
-    //   BEZ "Zjedz" (to akcja morska, p.10 "at any stage of the fishing process").
+    //   Montaż zaczyna się od kliknięcia slotu na karcie gracza (openMountModal).
     let actionsHtml = '';
-    if (fish.name === 'Iron Coffin') {
-      // ZGŁOSZONE ROZSZERZENIE: "mieć na karcie w ręce przycisk do użycia
-      // umiejętności z ofertą rerolla dla wybranego gracza" — PUSTY
-      // kontener tutaj, wypełniany PO appendChild (renderIronCoffinOfferForm
-      // potrzebuje prawdziwego DOM elementu, nie stringa).
-      actionsHtml = '<div id="ironCoffinFormContainer"></div>';
-    } else if (isPermanentUnsellable) {
-      actionsHtml = '<div style="font-size:10px; color:var(--gold); text-align:center; padding:4px 0;">Stays in your hand</div>';
-    } else if (atSea) {
+    if (atSea || atPort) {
       if (fish.abilities?.onEaten) {
         actionsHtml = `<button data-action="eat" data-id="${fish.id}" ${myTurn ? '' : 'disabled'} title="Cannot be undone">Eat</button>`;
       }
-      // Na wyraźne żądanie: brak zdolności "eat" -> po prostu pusto, bez
-      // informacyjnego tekstu.
-    } else if (atPort) {
-      const mountButtons = mountSlotIds.map((slotId, i) => {
-        const taken = occupiedSlotIds.has(slotId);
-        const label = i === 1 ? 'x3' : 'x2';
-        const planned = plannedMounts.some((m) => m.fishId === fish.id && m.slotIndex === i);
-        return `<button data-action="mount" data-slot="${i}" data-id="${fish.id}" class="${planned ? 'primary' : ''}" ${myTurn && !taken ? '' : 'disabled'} title="${taken ? 'Slot taken' : 'Choose up to three fish, then mount them together'}">Mount ${label}${taken ? ': taken' : planned ? ' ✓' : ''}</button>`;
-      }).join('');
-      actionsHtml = `
-        ${fish.abilities?.onEaten ? `<button data-action="eat" data-id="${fish.id}" ${myTurn ? '' : 'disabled'} title="Cannot be undone">Eat</button>` : ''}
-        ${mountButtons}
-      `;
     } else {
       actionsHtml = '<div style="font-size:10px; color:var(--text-dim); text-align:center; padding:4px 0;">No actions</div>';
     }
 
-    if ((atSea || atPort) && fish.size === 'small' && !isPermanentUnsellable && myOwnedSupplies.some((s) => s.id === 'i008')) {
+    if ((atSea || atPort) && fish.size === 'small' && myOwnedSupplies.some((s) => s.id === 'i008')) {
       actionsHtml += `<button data-action="cloche" data-id="${fish.id}" ${myTurn ? '' : 'disabled'} title="Free and permanent">Put in the Cloche</button>`;
     }
 
@@ -5438,48 +5669,15 @@ function renderHand() {
       </div>
     `;
     handDiv.appendChild(card);
-    if (fish.name === 'Iron Coffin') {
-      // Musi nastąpić PO appendChild — kontener istnieje w DOM dopiero teraz.
-      renderIronCoffinOfferForm($('ironCoffinFormContainer'), room.state);
-    }
   });
   handDiv.querySelectorAll('button[data-action]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id, action = btn.dataset.action;
-      if (action === 'mount') {
-        const slotIndex = Number(btn.dataset.slot);
-        const wasPlanned = plannedMounts.some((m) => m.fishId === id && m.slotIndex === slotIndex);
-        plannedMounts = plannedMounts.filter((m) => m.fishId !== id && m.slotIndex !== slotIndex);
-        if (!wasPlanned) plannedMounts.push({ fishId: id, slotIndex });
-        renderState(room.state);
-      }
       if (action === 'cloche') room.send('MOUNT_ON_CLOCHE', { fishId: id });
       if (action === 'eat') room.send('EAT_FISH', { fishId: id });
     });
   });
 
-  // Na wyraźne żądanie: przycisk "Sprzedaj" NIE jest już na pojedynczej
-  // karcie — jeden wspólny przycisk POD całą sekcją ręki, otwierający modal
-  // z widokiem ręki (do przeciągania kart do kolejki) + kolejki sprzedaży.
-  const sellBtnContainer = $('sellQueueOpenBtnContainer');
-  if (sellBtnContainer) {
-    if (atPort && myHand.length > 0) {
-      // ZGŁOSZONA NOWA MECHANIKA: "przycisk sprzedaj ryby zaszarza się
-      // kiedy nie moja kolejka" — wcześniej przycisk był ZAWSZE aktywny w
-      // Porcie, niezależnie od tury (serwer i tak by odrzucił SELL_FISH_
-      // BATCH poza swoją turą, ale UI na to nie wskazywało).
-      const mountBtn = plannedMounts.length
-        ? `<button id="btnMountPlanned" class="primary" ${myTurn ? '' : 'disabled'} style="width:100%; margin-top:8px;">Mount ${plannedMounts.length} fish</button>` : '';
-      sellBtnContainer.innerHTML = `${mountBtn}<button id="btnOpenSellQueue" ${myTurn ? '' : 'disabled'} style="width:100%; margin-top:8px;">Sell fish${sellQueue.length ? `: ${sellQueue.length}` : ''}</button>`;
-      $('btnMountPlanned')?.addEventListener('click', sendPlannedMounts);
-      $('btnOpenSellQueue').addEventListener('click', () => {
-        showSellQueueModal = true;
-        renderSellQueueModal();
-      });
-    } else {
-      sellBtnContainer.innerHTML = '';
-    }
-  }
   applyCardStackState('fish');
 }
 
@@ -5503,10 +5701,7 @@ function renderSellQueueModal() {
   // ── Sekcja "Twoja ręka" (źródło przeciągania) — ryby JESZCZE NIE w kolejce.
   const handListDiv = $('sellQueueHandList');
   handListDiv.innerHTML = '';
-  // ZGŁOSZONE SKORYGOWANIE: Orca/Eversquid (trwale niesprzedawalne, patrz
-  // renderHand) NIE mogą trafić do kolejki w OGÓLE — inaczej user mógłby
-  // je tam przeciągnąć, a serwer i tak odrzuciłby próbę sprzedaży.
-  const handFishNotQueued = myHand.filter((f) => !sellQueue.includes(f.id) && !PERMANENT_UNSELLABLE_HAND_NAMES.includes(f.name));
+  const handFishNotQueued = myHand.filter((f) => !sellQueue.includes(f.id));
   if (handFishNotQueued.length === 0) {
     handListDiv.innerHTML = '<i style="color:var(--text-dim); font-size:12px; align-self:center;">All fish are queued.</i>';
   }
@@ -5639,6 +5834,8 @@ function renderSellQueueModal() {
   confirmBtn.disabled = !myTurn || sellQueue.length === 0;
   confirmBtn.onclick = () => {
     room.send('SELL_FISH_BATCH', { fishIdsInOrder: [...sellQueue] });
+    showSellQueueModal = false;
+    renderSellQueueModal();
   };
 
   $('sellQueueClose').onclick = () => {
@@ -5668,18 +5865,16 @@ function classifyDink(effect) {
 /** Na wyraźne żądanie: "kiedy łowię rybę, którą ktoś [inny] otrzymuje,
  *  chcę mieć animację że ta karta do niego trafia" (Man O' War itp.,
  *  outcome='given_away'). Tworzy tymczasowy element wizualnie
- *  przypominający kartę ryby, startujący ze środka planszy morza i
+ *  przypominający kartę ryby, startujący z miejsca dużej karty i
  *  lądujący DOKŁADNIE na panelu docelowego gracza (namierzonym przez
  *  data-player-id), po czym znika. Panel odbiorcy dostaje krótki błysk
  *  złotej poświaty w momencie "lądowania" (ten sam globalny-zbiór wzorzec
  *  co regret-flash, żeby przetrwać ewentualne odświeżenie stanu w trakcie
  *  animacji). */
-function animateFishGivenAway(fish, toPlayerId) {
-  const seaBoard = $('seaBoard');
+function animateFishGivenAway(fish, toPlayerId, startRect) {
   const targetCard = document.querySelector(`[data-player-id="${toPlayerId}"]`);
-  if (!seaBoard || !targetCard) return; // brak elementów -> po prostu pomiń animację, nic krytycznego
+  if (!startRect.width || !targetCard) return; // brak elementów -> po prostu pomiń animację, nic krytycznego
 
-  const startRect = seaBoard.getBoundingClientRect();
   const endRect = targetCard.getBoundingClientRect();
 
   const el = document.createElement('div');
@@ -5823,7 +6018,7 @@ function renderSupplies() {
     // ZGŁOSZONY BŁĄD ("przycisk abandon ship powinien być na karcie
     // szalupy"): wcześniej osobna sekcja/przycisk pod planszą morza —
     // teraz BEZPOŚREDNIO na karcie, jak każda inna akcja karty.
-    const canAbandonShip = p.location === 'sea' && !lifeboatFlipped && canActAtSeaNow(state);
+    const canAbandonShip = p.location === 'sea' && !lifeboatFlipped && canActAtSeaNow(state) && !mustResolveRevealedFish(state);
     const lifeboatCard = document.createElement('div');
     lifeboatCard.className = 'itemcard supply';
     if (lifeboatFlipped) lifeboatCard.style.cssText = 'opacity:0.5; filter:grayscale(70%);';
@@ -5869,7 +6064,23 @@ function renderSupplies() {
     }
   }
 
+  // Karty, które zostają przy graczu (Orca itp.).
+  myAttached.forEach((fish) => {
+    const card = document.createElement('div');
+    card.className = 'fishcard ' + (fish.type === 'foul' ? 'foul' : 'fair');
+    card.innerHTML = `
+      ${renderFishCardArt(fish)}
+      <div class="card-bottom-panel">
+        <div class="name">${fish.name}</div>
+        ${renderFishInfoBlock(fish)}
+        <div class="actions"></div>
+      </div>`;
+    grid.appendChild(card);
+    if (fish.name === 'Iron Coffin') renderIronCoffinOfferForm(card.querySelector('.actions'), room.state);
+  });
+
   // Wędki i kołowrotki: zakłada się je tylko na początku dnia na morzu.
+  const canEquip = !!room?.state && canEquipNow(room.state);
   for (const [kind, items] of [['rod', myOwnedRods], ['reel', myOwnedReels]]) items.forEach((item) => {
     const equipped = item.id === (kind === 'rod' ? p?.equippedRodId : p?.equippedReelId);
     const card = document.createElement('div');
@@ -5881,7 +6092,7 @@ function renderSupplies() {
       <div class="card-bottom-panel">
         <div class="name">${item.name}</div>
         <div class="effect">${item.description ?? ''}</div>
-        <div class="actions"><button data-equip="${kind}" data-id="${item.id}" ${p?.equipOpen ? '' : 'disabled'} title="${p?.equipOpen ? '' : 'Only at the start of a day at sea'}">${equipped ? (p?.equipOpen ? 'Unequip' : 'Equipped') : 'Equip'}</button></div>
+        <div class="actions"><button data-equip="${kind}" data-id="${item.id}" ${canEquip ? '' : 'disabled'} title="${canEquip ? '' : 'Only at sea, before your first action of the day'}">${equipped ? (canEquip ? 'Unequip' : 'Equipped') : 'Equip'}</button></div>
       </div>`;
     card.querySelector('button').addEventListener('click', () => room.send(kind === 'rod' ? 'EQUIP_ROD' : 'EQUIP_REEL', { itemId: item.id }));
     grid.appendChild(card);
@@ -6122,6 +6333,64 @@ function applyDieVisual(el, value, color, ownerId) {
     el.innerHTML = renderPlayerDieSvg(value, dieColor);
   }
 }
+
+/** Kość toczy się i co chwilę pokazuje inną ściankę, a na końcu staje na wyniku. */
+const ROLL_MS = 1000;
+const rollIsCalm = matchMedia('(prefers-reduced-motion: reduce)');
+function tumbleDie(el, value, color, ownerId, delay = 0) {
+  applyDieVisual(el, value, color, ownerId);
+  if (rollIsCalm.matches) return;
+  const faces = color === 'omen' ? [1, 2, 3, 4] : TACKLE_DIE_INFO[color]?.faces ?? [1, 2, 3];
+  const turn = Math.random() < 0.5 ? -1 : 1;
+  el.style.setProperty('--spin', `${turn * (720 + Math.random() * 540)}deg`);
+  el.style.setProperty('--from-x', `${turn * (40 + Math.random() * 90)}px`);
+  el.style.animationDelay = `${delay}ms`;
+  el.classList.add('tumbling');
+  const end = performance.now() + delay + ROLL_MS;
+  let step = 55;
+  const flip = () => {
+    if (performance.now() + step >= end - 60) { applyDieVisual(el, value, color, ownerId); return; }
+    applyDieVisual(el, faces[Math.floor(Math.random() * faces.length)], color, ownerId);
+    step *= 1.13;
+    setTimeout(flip, step);
+  };
+  flip();
+  setTimeout(() => {
+    el.style.animationDelay = '';
+    el.classList.replace('tumbling', 'landed');
+  }, delay + ROLL_MS);
+}
+
+/** Rzut własnymi kośćmi na środku ekranu. Kości spoza `rolled` leżą bez ruchu. Klik pomija. */
+let diceRollTimers = [];
+function hideDiceRoll() {
+  diceRollTimers.forEach(clearTimeout);
+  $('diceRollOverlay').classList.add('hidden');
+}
+function showDiceRoll(dice, rolled = dice.map((_, i) => i)) {
+  if (rollIsCalm.matches || !rolled.length) return;
+  hideDiceRoll();
+  const row = $('diceRollDice');
+  row.innerHTML = '';
+  $('diceRollLabel').textContent = 'Rolling...';
+  $('diceRollOverlay').classList.remove('hidden');
+  Fx.play('dice');
+  let order = 0;
+  dice.forEach((die, i) => {
+    const el = document.createElement('div');
+    el.className = 'die';
+    row.appendChild(el);
+    if (rolled.includes(i)) tumbleDie(el, die.value, die.color, undefined, order++ * 90);
+    else { el.classList.add('kept'); applyDieVisual(el, die.value, die.color); }
+  });
+  const done = ROLL_MS + (order - 1) * 90;
+  diceRollTimers = [
+    setTimeout(() => { $('diceRollLabel').textContent = `Total ${dice.reduce((sum, d) => sum + d.value, 0)}`; }, done),
+    setTimeout(hideDiceRoll, done + 1300),
+  ];
+}
+$('diceRollOverlay').addEventListener('click', hideDiceRoll);
+$('fishMongerBtn').addEventListener('click', () => { showSellQueueModal = true; renderSellQueueModal(); });
 
 function fishSilhouette(size) {
   const scale = size === 'large' ? 1.3 : size === 'small' ? 0.65 : 1;

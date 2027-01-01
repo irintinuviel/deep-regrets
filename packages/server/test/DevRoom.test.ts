@@ -1,3 +1,4 @@
+import { attachesToPlayer } from '@deep-regrets/shared';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
@@ -102,6 +103,7 @@ async function fishUntilCaught(room: any, client: any, maxAttempts = 40): Promis
       // się zarejestrować).
       await room.waitForNextPatch();
     }
+    if (result?.outcome === 'caught' && attachesToPlayer(result.fish)) continue; // nie trafia do ręki, łowimy dalej
     if (result?.outcome === 'caught') return { result, shoalIndex };
     if (result?.outcome === 'pending_peek_choice') {
       // Ryba (np. Eyefish) JEST już złowiona — tylko trzeba jeszcze

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26200;
 function sleep(ms: number): Promise<void> {
@@ -239,6 +240,7 @@ test('Port: BUY_FROM_SHOP (Sklep z Zapasami) poza Portem rzuca ERROR (gating lok
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -260,10 +262,11 @@ test('Port: BUY_FROM_SHOP (Sklep z Zapasami) poza Portem rzuca ERROR (gating lok
   }
 });
 
-test('Port: EQUIP_ROD poza fazą Declaration rzuca ERROR', async () => {
+test('Port: EQUIP_ROD poza początkiem dnia na morzu rzuca ERROR', async () => {
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -276,7 +279,7 @@ test('Port: EQUIP_ROD poza fazą Declaration rzuca ERROR', async () => {
     await room.waitForNextPatch();
 
     assert.ok(errorMsg);
-    assert.match(errorMsg.message, /Declaration/);
+    assert.match(errorMsg.message, /before your first action/);
   } finally {
     await colyseus.shutdown();
     await sleep(150);
@@ -287,6 +290,7 @@ test('Sklep z Wędkami i Kołowrotkami: w Porcie (jak pozostałe sklepy), $1 dob
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -332,6 +336,7 @@ test('REGRESJA: kupiony w Porcie Rod NIE wygasa, dopóki siedzi nieużyty — mo
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -373,6 +378,8 @@ test('REGRESJA: kupiony w Porcie Rod NIE wygasa, dopóki siedzi nieużyty — mo
 
     let equipError: any = null;
     alice.onMessage('ERROR', (msg: any) => (equipError = msg));
+    await declareIntentSafely(room, alice, 'sea');
+    await waitUntil(room, () => room.state.phase === 'action.turns');
     alice.send('EQUIP_ROD', { itemId: boughtItem.id });
     await room.waitForNextPatch();
     assert.equal(equipError, null, `Nieoczekiwany ERROR przy equip następnego dnia: ${JSON.stringify(equipError)}`);
@@ -387,6 +394,7 @@ test('Sklep z Wędkami i Kołowrotkami: $3 dobiera TRZY karty, wymaga RESOLVE_SH
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -441,6 +449,7 @@ test('Sklep z Zapasami: $3 zatrzymuje DWIE karty (inaczej niż Rod/Reel, gdzie $
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -485,6 +494,7 @@ test('REGRESJA: Sklep z Kośćmi Sprzętu — $1/$3/$5 losuje 1/2/3 kości, ale 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -543,6 +553,7 @@ test('REGRESJA: każdy sklep odwiedzalny TYLKO RAZ DZIENNIE — druga próba w t
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -597,6 +608,7 @@ test('REGRESJA: limit "1 wizyta dziennie" resetuje się następnego dnia', async
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -657,6 +669,7 @@ test('REGRESJA: Rod/Reel są TYMCZASOWE — ale TYLKO gdy WYEKWIPOWANE ("Pozosta
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -682,20 +695,18 @@ test('REGRESJA: Rod/Reel są TYMCZASOWE — ale TYLKO gdy WYEKWIPOWANE ("Pozosta
     if (!result) { console.log('  (pominięto: zakup się nie udał)'); return; }
     assert.equal(room.state.players.get(alice.sessionId)!.ownedRodsCount, 1);
 
-    // Equip działa TYLKO w fazie Declaration (p.9) — zakup sam w sobie
-    // konsumuje turę, ale NIE kończy dnia. Trzeba jawnie spasować, żeby
-    // dotrzeć do NOWEJ Declaration, zanim będzie można wyekwipować.
+    // Sprzęt zakłada się na morzu, przed pierwszą akcją następnego dnia.
     alice.send('PASS_TURN', {});
     await waitUntil(room, () => room.state.phase === 'declaration' || room.state.phase === 'weekComplete');
     if (room.state.phase === 'weekComplete') { console.log('  (pominięto: gra się skończyła)'); return; }
+    await declareIntentSafely(room, alice, 'sea');
+    await waitUntil(room, () => room.state.phase === 'action.turns');
     alice.send('EQUIP_ROD', { itemId: result.kept[0].id });
     await room.waitForNextPatch();
     assert.equal(room.state.players.get(alice.sessionId)!.equippedRodName, result.kept[0].name);
 
     const dayBefore = room.state.day;
     if (dayBefore >= 6) { console.log('  (pominięto: ostatni dzień gry)'); return; }
-    await declareIntentSafely(room, alice, 'sea');
-    await waitUntil(room, () => room.state.phase === 'action.turns');
     alice.send('PASS_TURN', {});
     await passUntilDay(room, { [alice.sessionId]: alice }, dayBefore + 1);
 
@@ -715,6 +726,7 @@ test('Port: DISCARD_REGRET_AT_PORT działa TYLKO w Porcie, nie konsumuje tury', 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -746,6 +758,7 @@ test('Port: rozmiary talii (rodDeckSize/reelDeckSize/supplyDeckSize/tackleDiceBa
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -780,6 +793,7 @@ test('REGRESJA: kupiona, NIEUŻYTA kość Tackle NIE zmienia wartości z nowym d
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -832,6 +846,7 @@ test('REGRESJA: WYDANA kość Tackle znika na stałe — nie wraca następnego d
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -892,6 +907,7 @@ test('REGRESJA: SELL_FISH_BATCH sprzedaje WIELE ryb w JEDNEJ akcji, w zadanej ko
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -969,6 +985,7 @@ test('REGRESJA: SELL_FISH_BATCH z NIEISTNIEJĄCYM id w partii — CAŁA partia s
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -1006,6 +1023,7 @@ test('REGRESJA: gracz NIE MOŻE spasować (kończyć dnia) z nierozstrzygniętym
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});

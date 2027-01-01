@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { FISH_CARDS } from '@deep-regrets/shared';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let port = Number(process.env.TEST_PORT ?? 2980);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -12,6 +13,7 @@ async function withTwo(run: (g: any) => Promise<void>) {
   const colyseus = await boot(createGameServer(), port++);
   try {
     const room: any = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const listen = (c: any) => { c.got = []; c.onMessage('*', (type: string, msg: any) => c.got.push([type, msg])); return c; };
     const a = listen(await colyseus.connectTo(room));
     const b = listen(await colyseus.connectTo(room));
@@ -39,7 +41,7 @@ test('Powrót: to samo miejsce, ręka i niedokończona decyzja', () => withTwo(a
   const id = g.a.sessionId;
   const engine = g.room.internal.get(id).engine;
   const shark: any = FISH_CARDS.find((f) => f.name === 'Tiger Shark');
-  engine.handFish = [{ id: 's1', name: 's1', size: 'small', type: 'fair', value: 1, difficulty: 1, depth: 1, abilities: {} }];
+  engine.handFish = ['s1', 's2'].map((id) => ({ id, name: id, size: 'small', type: 'fair', value: 1, difficulty: 1, depth: 1, abilities: {} }));
   g.room.shoalStates[0].revealed = { ...shark, difficulty: 0 };
   g.a.send('FISH_ACTION', { shoalIndex: 0, diceIndices: [] });
   await sleep(60);
@@ -54,7 +56,7 @@ test('Powrót: to samo miejsce, ręka i niedokończona decyzja', () => withTwo(a
   assert.equal(a2.got.find(([t]: any) => t === 'FISH_RESULT')[1].outcome, 'pending_catch_fish_discard_choice');
   a2.send('RESOLVE_CATCH_FISH_DISCARD_CHOICE', { fishId: 's1' });
   await sleep(60);
-  assert.deepEqual(engine.handFish.map((f: any) => f.name), ['Tiger Shark']);
+  assert.deepEqual(engine.handFish.map((f: any) => f.name), ['s2', 'Tiger Shark']);
   await g.drop(a2);
   const a3 = await g.back(a2);
   assert.ok(!a3.got.some(([t]: any) => t === 'FISH_RESULT'), 'rozstrzygnięta decyzja nie wraca');
@@ -81,7 +83,7 @@ test('Autopilot: gra toczy się dalej bez nieobecnego gracza aż do wyników', (
     const id = g.b.sessionId;
     const phase = g.room.state.phase;
     let m: any = pendingAnswer(g.room, id);
-    if (!m && phase === 'declaration' && !(g.room.declaredThisPhaseDay === g.room.state.day && g.room.declaredThisPhase.has(id))) m = ['DECLARE_INTENT', { location: 'sea' }];
+    if (!m && phase === 'declaration' && g.room.state.declaringPlayerId === id) m = ['DECLARE_INTENT', { location: 'sea' }];
     if (!m && phase.startsWith('action') && g.room.state.activePlayerId === id) m = ['PASS_TURN', {}];
     if (m) g.b.send(m[0], m[1]);
     await sleep(4);

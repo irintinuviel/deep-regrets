@@ -109,6 +109,9 @@ export interface PlayerEngineState {
   fishingColumn?: number;
 
   handFish: FishCard[];
+  /** Karty MOUNT_TO_PLAYER(SELF) (Orca, Whispering Skull...): działają jak przedmiot,
+   *  nie zajmują miejsca na trofeum i nie można ich sprzedać, zjeść ani odrzucić. */
+  attachedFish: FishCard[];
   mountedFish: MountedFishEntry[];
   handDinks: DinkCard[];
 
@@ -116,6 +119,8 @@ export interface PlayerEngineState {
   clocheFish?: FishCard;
   /** Regrety do wzięcia od innych graczy, gdy talia Regret się skończyła. */
   owedRegrets?: number;
+  /** Ile Regretów gracz musi jeszcze odrzucić z własnego wyboru ("discard N Regret" bez "random"). */
+  regretsToDiscard?: number;
 
   /** Przedmioty POSIADANE (kupione), ale Rod/Reel trzeba jeszcze wyekwipować
    *  w fazie Declaration (p.9) — Supply jest gotowe do użycia od razu.

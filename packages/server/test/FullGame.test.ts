@@ -18,8 +18,13 @@ const GAMES = Number(process.env.GAMES ?? 1);
 function turnMove(room: any, id: string): [string, any] {
   const d = room.internal.get(id);
   const p = d.engine;
-  const moves: [string, any][] = [['PASS_TURN', {}]];
+  const moves: [string, any][] = room.shoalToResolve(id) === undefined ? [['PASS_TURN', {}]] : []; // odkrytą rybę trzeba rozstrzygnąć
   const add = (n: number, ...m: [string, any]) => { for (let i = 0; i < n; i++) moves.push(m); };
+  if (d.equipOpen) {
+    for (const [list, type, on] of [[p.ownedRods, 'EQUIP_ROD', p.equippedRod], [p.ownedReels, 'EQUIP_REEL', p.equippedReel]] as any) {
+      if (list.length && !on) return [type, { itemId: (pick(list) as any).id }];
+    }
+  }
   const mine = d.revealedShoalIndexThisTurn;
   if (p.location === 'sea') {
     const column = (i: number) => p.fishingColumn === undefined || i % 3 === p.fishingColumn;
@@ -82,12 +87,9 @@ async function playGame(playerCount: number, regretDeck?: number) {
       for (const c of clients) {
         const id = c.sessionId;
         let msg = pendingAnswer(room, id);
-        if (!msg && phase === 'declaration' && !(room.declaredThisPhaseDay === room.state.day && room.declaredThisPhase.has(id))) {
+        if (!msg && phase === 'declaration' && room.state.declaringPlayerId === id) {
           const p = room.internal.get(id).engine;
-          for (const [list, type, on] of [[p.ownedRods, 'EQUIP_ROD', p.equippedRod], [p.ownedReels, 'EQUIP_REEL', p.equippedReel]] as any) {
-            if (list.length && !on && !msg) msg = [type, { itemId: (pick(list) as any).id }];
-          }
-          msg ??= ['DECLARE_INTENT', { location: p.location === 'port' ? 'sea' : pick(['sea', 'sea', 'port']) }];
+          msg = ['DECLARE_INTENT', { location: p.location === 'port' ? 'sea' : pick(['sea', 'sea', 'port']) }];
         }
         if (!msg && phase.startsWith('action') && room.state.activePlayerId === id && ![...room.internal.keys()].some((o: any) => pendingAnswer(room, o))) msg = turnMove(room, id);
         if (!msg) continue;
@@ -109,7 +111,7 @@ async function playGame(playerCount: number, regretDeck?: number) {
       assert.equal(regrets, regretTotal, `zgubiona karta Regret po ${lastSent}`);
       const ids = [
         ...room.shoalStates.flatMap((s: any) => [...s.hidden, ...s.graveyard, ...(s.revealed ? [s.revealed] : [])]),
-        ...engines.flatMap((e: any) => [...e.handFish, ...e.mountedFish.map((m: any) => m.fish), ...(e.clocheFish ? [e.clocheFish] : [])]),
+        ...engines.flatMap((e: any) => [...e.handFish, ...e.attachedFish, ...e.mountedFish.map((m: any) => m.fish), ...(e.clocheFish ? [e.clocheFish] : [])]),
       ].map((f: any) => f.id);
       assert.equal(new Set(ids).size, ids.length, `zdublowana ryba po ${lastSent}`);
     }

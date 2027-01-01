@@ -44,10 +44,10 @@ function setup(depth: 1 | 2 | 3) {
   return { shoals, player, other, regretPile, base, reveal, pay, catchFish };
 }
 
-test('Eversquid w ręce: ryby Fair -1 trudności, Foul bez zmian', () => {
+test('Eversquid przy graczu: ryby Fair -1 trudności, Foul bez zmian', () => {
   for (const [type, expected] of [['fair', 'caught'], ['foul', 'dink']] as const) {
     const { shoals, player, pay } = setup(1);
-    player.handFish.push(byName('Eversquid'));
+    player.attachedFish.push(byName('Eversquid'));
     player.freshDice = [{ value: 1, maxValue: 3, kind: 'player' }];
     shoals[0].revealed = { ...plain('target'), type };
     assert.equal(pay(0).outcome, expected, type);
@@ -137,11 +137,11 @@ test('The Plug: schodzi na stół, a potem usuwa pierwszą kartę planszy', () =
   assert.equal(discardTopLeftmostFish(shoals), null);
 });
 
-test('Gloom Orphan w ręce: każde dobieranie Regret daje o 1 więcej', () => {
+test('Gloom Orphan przy graczu: każde dobieranie Regret daje o 1 więcej', () => {
   const { player, regretPile } = setup(3);
   drawRegretsForPlayer(regretPile, player, 2);
   assert.equal(player.regretHand.length, 2);
-  player.handFish.push(byName('Gloom Orphan'));
+  player.attachedFish.push(byName('Gloom Orphan'));
   drawRegretsForPlayer(regretPile, player, 2);
   assert.equal(player.regretHand.length, 5);
 });

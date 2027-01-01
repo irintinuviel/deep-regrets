@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26500;
 function sleep(ms: number): Promise<void> {
@@ -296,12 +297,13 @@ async function setupEquippedReel(room: any, alice: any, targetNames: string[]) {
   const boughtItem = await findReelUntil(room, alice, targetNames);
   if (!boughtItem) return null;
 
-  // Equip działa TYLKO w fazie Declaration — zakup sam w sobie konsumuje
-  // turę, ale nie kończy dnia. Trzeba jawnie spasować, żeby dotrzeć tam.
+  // Sprzęt zakłada się na morzu, przed pierwszą akcją następnego dnia.
   await withRefreshResolved(room, [alice], () => alice.send('PASS_TURN', {}));
   await waitUntil(room, () => room.state.phase === 'declaration' || room.state.phase === 'weekComplete');
   if (room.state.phase === 'weekComplete') return null;
 
+  await declareIntentSafely(room, alice, 'sea');
+  await waitUntil(room, () => room.state.phase === 'action.turns');
   alice.send('EQUIP_REEL', { itemId: boughtItem.id });
   await waitUntil(
     room,
@@ -318,6 +320,7 @@ test('USE_ITEM_ABILITY: Reel z REROLL_DICE — pełny przepływ kup->wyekwipuj->
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -347,6 +350,7 @@ test('USE_ITEM_ABILITY: Reel z SET_DICE_MAX — drugi raz tego samego dnia rzuca
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -380,6 +384,7 @@ test('USE_ITEM_ABILITY: użycie NIE konsumuje tury (wolna akcja, p.10)', async (
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
 
@@ -403,6 +408,7 @@ test('USE_ITEM_ABILITY: przedmiot POSIADANY, ale NIEWYEKWIPOWANY, rzuca ERROR', 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -451,6 +457,7 @@ test('USE_ITEM_ABILITY: nieznane id przedmiotu rzuca czytelny ERROR', async () =
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -472,6 +479,7 @@ test('REGRESJA: kliknięcie EQUIP_REEL DRUGI RAZ na już wyekwipowany Reel ODCZE
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -514,6 +522,8 @@ test('REGRESJA: kliknięcie EQUIP_REEL DRUGI RAZ na już wyekwipowany Reel ODCZE
     await waitUntil(room, () => room.state.phase === 'declaration' || room.state.phase === 'weekComplete');
     if (room.state.phase === 'weekComplete') { console.log('  (pominięto: gra skończyła się)'); return; }
 
+    await declareIntentSafely(room, alice, 'sea');
+    await waitUntil(room, () => room.state.phase === 'action.turns');
     // Pierwsze kliknięcie: equip.
     alice.send('EQUIP_REEL', { itemId: boughtItem.id });
     await waitUntil(room, () => room.state.players.get(alice.sessionId)?.equippedReelName === boughtItem.name);

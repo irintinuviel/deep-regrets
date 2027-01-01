@@ -1,3 +1,4 @@
+import { discardChosenRegrets } from '../regretPile';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DINK_CARDS, ITEM_CARDS } from '../../data/cardData';
@@ -124,7 +125,8 @@ test('useStandaloneDink: Sea Glass (DISCARD_REGRET(1)) odrzuca 1 kartę Regret',
     player, otherPlayers: [], regretPile, rng: () => 0.5, location: 'sea',
   });
 
-  assert.equal(player.regretHand.length, 2, 'jedna karta Regret odrzucona');
+  discardChosenRegrets(player, regretPile, [2]);
+  assert.deepEqual(player.regretHand.map((c) => c.value), [1, 2], 'odrzucona karta wskazana przez gracza');
   assert.equal(player.handDinks.length, 0);
 });
 
@@ -213,7 +215,7 @@ test('useStandaloneSupply: Black Tea (DISCARD_REGRET) działa samodzielnie i zni
   assert.equal(used.status, 'resolved');
   assert.equal(used.item.name, 'Black Tea');
   assert.equal(player.ownedSupplies.length, 0, 'Supply znika z ekwipunku po użyciu');
-  assert.equal(player.regretHand.length, 1, 'DISCARD_REGRET(1) powinno odrzucić jedną kartę Regret');
+  assert.equal(player.regretsToDiscard, 1, 'gracz wybiera, którą kartę Regret odrzuca');
 });
 
 test('useStandaloneSupply: Jar of Leeches (redukcja Difficulty) rzuca błąd, gdy próbujesz użyć go samodzielnie', () => {

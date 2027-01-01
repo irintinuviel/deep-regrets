@@ -365,7 +365,7 @@ const Fx = (() => {
       active: state.activePlayerId,
       shoals: state.shoals.map((s) => ({ name: s.revealedFishName, json: s.revealedFishJson })),
       players: new Map([...state.players.entries()].map(([id, p]) => [id, {
-        regrets: p.regretCardCount, money: p.fishbucks, fish: p.handFishCount, dinks: p.handDinksCount,
+        regrets: p.regretCardCount, money: p.fishbucks, fish: p.handFishCount + JSON.parse(p.attachedFishJson).length, dinks: p.handDinksCount,
         mounted: p.mountedFish.length, depth: p.boatDepth, location: p.location, dice: [...p.devVisibleFreshDice],
       }])),
     };

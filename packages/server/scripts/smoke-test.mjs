@@ -70,6 +70,7 @@ async function main() {
   let gameErrorMsg = null;
   gameRoom.onMessage('ERROR', (msg) => { gameErrorMsg = msg; });
 
+  gameRoom.onMessage('REFRESH_CHOICE_PENDING', () => gameRoom.send('CHOOSE_DICE_TO_REROLL', { freshIndicesToReroll: [] }));
   gameRoom.send('START_GAME', {});
   await new Promise((r) => setTimeout(r, 400));
 

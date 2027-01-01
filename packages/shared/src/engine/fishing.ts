@@ -11,8 +11,7 @@ import { TackleDieColor } from './tackleDice';
 import { detectRevealOwnershipPattern, resolveGiveToMostRegret, pickRandomOtherPlayer, isSirenDrawRegretMoveDepthPattern } from './revealOwnership';
 import { peekTopOfShoalForReorder } from './shoalColumnPeek';
 import { parseExactDiceRequirement, parseHandTradeCondition, findMatchingHandFish, HandTradeCondition, isHandFishCountDifficultyPattern } from '../rules/specialCases';
-import { eversquidFairFishDifficultyBonus, orcaFoulFishDifficultyBonus, PERMANENT_HAND_FISH_NAMES } from './mountedPassiveAbilities';
-import { DEFAULT_MOUNT_SLOTS } from './mounting';
+import { attachesToPlayer, eversquidFairFishDifficultyBonus, isMandatoryAbility, orcaFoulFishDifficultyBonus } from './mountedPassiveAbilities';
 import { createOmenDie } from './dice';
 import { getMadnessTier } from '../rules/madnessTable';
 
@@ -42,6 +41,8 @@ export type FishingOutcome =
       outcome: 'caught';
       fish: FishCard;
       overfishing: boolean;
+      /** Jedyna mała ryba w ręce, zjedzona od razu przez złowionego rekina. */
+      eatenFish?: FishCard;
       returnedTackleDiceColors: TackleDieColor[];
       /** ZGŁOSZONA NOWA MECHANIKA: patrz komentarz przy ExecutionResult w
        *  executeEffect.ts — Fishcoin (Cruachan Spawn/Midas Devil/Sea
@@ -305,7 +306,7 @@ function revealFishInner(params: RevealFishParams, onPeek: (fish: FishCard) => v
     },
   };
 
-  if (fish.abilities.onReveal && !answeringRod && ignoresAbility(player.equippedRod, 'REVEAL')) {
+  if (fish.abilities.onReveal && !answeringRod && ignoresAbility(player.equippedRod, 'REVEAL') && !isMandatoryAbility(fish.abilities.onReveal)) {
     return { outcome: 'pending_ignore_reveal_choice', fish };
   }
   if (params.ignoreReveal) {
@@ -667,7 +668,7 @@ function payOrDeclineAfterSinkers(params: PayOrDeclineParams, fish: FishCard, on
   // ale fishing zawsze dzieje się na morzu, więc w praktyce ręka jest
   // stabilna w obrębie jednej próby złowienia).
   const subMatriarchBonus = isHandFishCountDifficultyPattern(fish.specialCondition)
-    ? player.handFish.filter((f) => !PERMANENT_HAND_FISH_NAMES.includes(f.name)).length
+    ? player.handFish.length
     : 0;
   const effectiveDifficulty = Math.max(
     0,
@@ -870,99 +871,19 @@ function resolveCatch(
   ) {
     player.fishingColumn = baseCtx.currentShoalIndex % 3;
   }
-  const catchResult = ignoreCatch && ignoresAbility(player.equippedRod, 'CATCH')
+  const catchResult = ignoreCatch && ignoresAbility(player.equippedRod, 'CATCH') && !isMandatoryAbility(fish.abilities.onCatch)
     ? ({ status: 'resolved' } as const)
     : executeEffect(fish.abilities.onCatch, baseCtx);
 
-  // MOUNT_TO_PLAYER(SELF) GDZIEKOLWIEK w sekwencji onCatch (Amulet of
-  // Agartha/Orca mają je jako PIERWSZY człon; Iron Coffin/Whispering Skull/
-  // Eversquid mają PRZED nim DRAW_REGRET(2) — 5 kart Depth II/III razem):
-  // ryba NIGDY nie trafia do ręki, tylko od razu na montaż. Generyczny
-  // silnik DSL nie obsługuje tego wprost (MOUNT_TO_PLAYER wymaga PEŁNEJ
-  // karty ryby, której executeEffect nie ma w kontekście — tylko
-  // {size, type}) — rozpoznajemy WZORZEC (analogicznie do
-  // detectRevealOwnershipPattern/CATCH(SELF)), nie nazwę konkretnej karty.
-  //
-  // ZGŁOSZONY BŁĄD: poprzednia wersja sprawdzała TYLKO `effects[0]` —
-  // POPRAWNE dla Orca/Amulet of Agartha (MOUNT_TO_PLAYER faktycznie
-  // pierwsze), ale BŁĘDNE dla Iron Coffin/Whispering Skull/Eversquid
-  // (DRAW_REGRET(2) jest PRZED MOUNT_TO_PLAYER w ich danych) — te TRZY
-  // karty NIGDY nie trafiały do mountedFish, znikały z gry po złowieniu
-  // (poza samym DRAW_REGRET, który i tak się wykonywał przez catchResult).
-  const onCatchNode = fish.abilities.onCatch;
-  const isMountToPlayerSelfCall = (node: EffectNode | undefined): boolean =>
-    node?.type === 'call' && node.name === 'MOUNT_TO_PLAYER' && node.args[0]?.kind === 'ident' && node.args[0].value === 'SELF';
-  // ZGŁOSZONE SKORYGOWANIE: "chcę by Orca trafiała do ręki, ale nie dało
-  // się jej sprzedać ani mountować ani się jej pozbyć" — dane KAŻDEJ z
-  // tych dwóch kart (Orca, Eversquid) mają JAWNIE zakodowane
-  // `PREVENT_SELL(SELF)` wewnątrz swojej sekwencji onCatch. `PREVENT_SELL`
-  // jest BEZ SENSU dla ryby, która i tak od razu trafia na montaż (trofea
-  // NIGDY nie są sprzedawalne) — jego OBECNOŚĆ jest silnym sygnałem, że
-  // TE DWIE karty w ogóle NIE POWINNY montować się automatycznie: mają
-  // trafić do ręki (jak normalna złowiona ryba), ale z TRWAŁYM zakazem
-  // sprzedaży/montażu (patrz selling.ts/mounting.ts).
-  //
-  // ZGŁOSZONE ROZSZERZENIE: "Iron coffin powinno być jak Orca — w ręce,
-  // non sellable, non mountable" — TA konkretna karta NIE MA PREVENT_SELL
-  // w danych (w przeciwieństwie do Orca/Eversquid), ale user WPROST prosi
-  // o TĘ SAMĄ semantykę — dodane jawnie po nazwie, obok wykrywania wzorca
-  // (Whispering Skull i Amulet of Agartha WCIĄŻ poprawnie montują się
-  // automatycznie — user nie prosił o zmianę TYCH dwóch).
-  const hasPreventSellSelf = (node: EffectNode | undefined): boolean => {
-    if (!node) return false;
-    if (node.type === 'call' && node.name === 'PREVENT_SELL') return true;
-    if (node.type === 'sequence') return node.effects.some((e) => hasPreventSellSelf(e));
-    if (node.type === 'call') return node.args.some((a) => a.kind === 'effect' && hasPreventSellSelf(a.value));
-    return false;
-  };
-  const startsWithMountToPlayer =
-    fish.name !== 'Iron Coffin' &&
-    !hasPreventSellSelf(onCatchNode) &&
-    (isMountToPlayerSelfCall(onCatchNode) ||
-      (onCatchNode?.type === 'sequence' && onCatchNode.effects.some((e) => isMountToPlayerSelfCall(e))));
-
-  if (startsWithMountToPlayer) {
-    // Reszta sekwencji (DRAW_REGRET, MODIFIER:PASSIVE(...)) WCIĄŻ się
-    // wykonuje normalnie (przez catchResult wyżej — executeEffect na CAŁEJ
-    // sekwencji) — TYLKO montaż zamiast ręki jest tu specjalnie obsłużony.
-    // Szukamy PIERWSZEGO wolnego slotu; jeśli wszystkie zajęte, karta NIE
-    // trafia do ręki (rulebook nie opisuje tego brzegowego przypadku dla
-    // kart, które "nigdy nie trafiają do ręki" — bezpieczny fallback: po
-    // prostu znika z gry, zamiast łamać założenie).
-    const occupiedSlotIds = new Set(player.mountedFish.map((m) => m.slotId));
-    const freeSlot = DEFAULT_MOUNT_SLOTS.find((s) => !occupiedSlotIds.has(s.id));
-    if (freeSlot) {
-      player.mountedFish.push({ fish, multiplier: freeSlot.multiplier, slotId: freeSlot.id });
-    }
-    player.caughtFishToday += 1;
-
-    // AMULET OF AGARTHA (Appendix p.27, jedyna z tych 4 kart z WPROST
-    // opisaną mechaniką w Appendix): "take the red Omen Die, roll it, and
-    // put it into your Fresh Pool if your Max Dice allows. If not, place it
-    // into your Spent Pool." — wykrywamy PO TREŚCI (ADD_DICE(OMEN,...)
-    // gdziekolwiek w drzewie), nie po nazwie karty.
-    if (containsAddOmenDice(onCatchNode)) {
-      const omenDie = createOmenDie(baseCtx.rng);
-      const maxDice = getMadnessTier(player.regretHand.length).maxDice;
-      if (player.freshDice.length < maxDice) {
-        player.freshDice.push(omenDie);
-      } else {
-        player.spentDice.push(omenDie);
-      }
-    }
-    // Iron Coffin/Orca/Eversquid: reszta zdolności (MODIFIER:PASSIVE z
-    // OFFER_TO_PLAYER/PREVENT_SELL/PREVENT_TROPHY/MODIFY_DIFFICULTY(TARGET))
-    // pozostaje ŚWIADOMIE NIEOBSŁUŻONA — wymagałaby nowego systemu trwałych,
-    // pasywnych modyfikatorów wpływających na PRZYSZŁE tury (poza zakresem
-    // tej sesji). Ryba i tak poprawnie trafia na montaż z właściwym
-    // mnożnikiem — tylko dodatkowy, ciągły efekt nie działa.
-
-    const overfishing = shoal.hidden.length === 0 && shoal.revealed === null;
-    return { outcome: 'caught', fish, overfishing, returnedTackleDiceColors, coinflipResult: 'coinflipResult' in catchResult ? catchResult.coinflipResult : undefined };
-  }
-
-  player.handFish.push(fish);
+  // MOUNT_TO_PLAYER(SELF): karta zostaje przy graczu, a nie w ręce ani na trofeum.
+  (attachesToPlayer(fish) ? player.attachedFish : player.handFish).push(fish);
   player.caughtFishToday += 1;
+
+  // Amulet of Agartha (p.27): Omen Die trafia do Fresh, a gdy limit kości jest pełny, do Spent.
+  if (containsAddOmenDice(fish.abilities.onCatch)) {
+    const hasRoom = player.freshDice.length < getMadnessTier(player.regretHand.length).maxDice;
+    (hasRoom ? player.freshDice : player.spentDice).push(createOmenDie(baseCtx.rng));
+  }
 
   // OVERFISHING (p.10): złowienie OSTATNIEJ ryby w Shoalu (nic w hidden, nic revealed)
   const overfishing = shoal.hidden.length === 0 && shoal.revealed === null;
@@ -979,6 +900,11 @@ function resolveCatch(
   // pending_catch_increment_dice_choice w typie FishingOutcome.
   if (catchResult.status === 'pending_increment_dice_choice') {
     return { outcome: 'pending_catch_increment_dice_choice', fish, count: catchResult.count, remainingEffects: catchResult.remainingEffects, returnedTackleDiceColors };
+  }
+  if (catchResult.status === 'pending_fish_choice' && catchResult.eligibleFishIds.length === 1) {
+    // Rekin zjada jedyną małą rybę: nie ma czego wybierać.
+    const eatenFish = resolveCatchFishDiscardChoice(player, catchResult.eligibleFishIds[0]);
+    return { outcome: 'caught', fish, overfishing, returnedTackleDiceColors, eatenFish };
   }
   if (catchResult.status === 'pending_fish_choice') {
     return { outcome: 'pending_catch_fish_discard_choice', fish, eligibleFishIds: catchResult.eligibleFishIds, returnedTackleDiceColors };

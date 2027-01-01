@@ -83,6 +83,8 @@ export class PlayerPublicState extends Schema {
   @type('number') regretCardCount = 0; // JAWNE (p.18: liczba kart jest publiczna)
   @type('number') handFishCount = 0; // JAWNA LICZBA — zawartość ręki jest prywatna, wysyłana osobno
   @type('number') handDinksCount = 0;
+  /** Karty przyczepione do gracza na stałe (Orca itp.): JSON [{ id, name }]. */
+  @type('string') attachedFishJson = '[]';
   @type([MountedFishRef]) mountedFish = new ArraySchema<MountedFishRef>();
   @type('boolean') clocheOccupied = false;
   @type('string') clocheFishName = '';
@@ -90,6 +92,7 @@ export class PlayerPublicState extends Schema {
   @type('string') clocheFishType = '';
   /** Czy gracz może teraz zmieniać sprzęt (początek dnia na morzu). */
   @type('boolean') equipOpen = false;
+  @type('boolean') hasRolled = false; // czy rzucił już kośćmi na początku tego dnia
   @type('boolean') lifeboatFlipped = false;
   @type('boolean') canOfWormsFaceUp = true;
   @type('boolean') hasLifePreserver = false;
@@ -177,4 +180,5 @@ export class GameStatePublic extends Schema {
   /** Kto aktualnie musi zdecydować, komu dać Life Preserver (p.8: "gives it to
    *  another player of their choice") — puste, jeśli nikt nie czeka z decyzją. */
   @type('string') pendingLifePreserverDeciderId = '';
+  @type('string') declaringPlayerId = ''; // kto teraz wybiera Morze albo Port
 }

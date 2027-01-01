@@ -185,7 +185,7 @@ export type UseStandaloneSupplyResult =
   | { status: 'pending_refresh_dice_choice'; item: ItemCard; count: number; remainingEffects?: EffectNode[] }
   /** ZGŁOSZONA NOWA MECHANIKA: Curious Spyglass — gracz wybiera KTÓRĄ z 3
    *  kolumn podejrzeć. */
-  | { status: 'pending_column_peek_choice'; item: ItemCard }
+  | { status: 'pending_column_peek_choice' | 'pending_row_peek_choice'; item: ItemCard }
   /** ZGŁOSZONA NOWA MECHANIKA: Mermaid Eyes ("działa jak Mermaid onCatch,
    *  ale bez Regret" — CHOOSE_FISH(2, PEEK), TEN SAM mechanizm co
    *  PEEK_FISH). Gracz wybiera KTÓRY Shoal podejrzeć, `count` razy. */
@@ -277,9 +277,9 @@ export function useStandaloneSupply(
       // łowienia (RESOLVE_PEEK_CHOICE, resolvePeekChoice).
       return { status: 'pending_peek_choice', item, count: result.count };
     }
-    if (result.status === 'pending_column_peek_choice') {
-      // ZGŁOSZONA NOWA MECHANIKA: Curious Spyglass.
-      return { status: 'pending_column_peek_choice', item };
+    if (result.status === 'pending_column_peek_choice' || result.status === 'pending_row_peek_choice') {
+      // Curious Spyglass (kolumna) i Book of the Deep (rząd wybranej głębokości).
+      return { status: result.status, item };
     }
     if (result.status === 'pending_shoal_reorder_choice') {
       // Diving Lantern (Rod of the Deep/Infinite mają WŁASNĄ integrację w

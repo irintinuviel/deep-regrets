@@ -1,3 +1,4 @@
+import { discardChosenRegrets } from '../regretPile';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFishFromCsv } from '../../data/loaders';
@@ -219,7 +220,7 @@ test('revealFish: CATCH(SELF) (Parasitic Larvae) rozstrzyga się CAŁKOWICIE w k
 
   const result = revealFish({ shoal, player, otherPlayers: [], regretPile: freshRegretPile(), rng: () => 0.5, location: 'sea' });
   assert.equal(result.outcome, 'caught', 'CATCH(SELF) łapie się od razu w REVEAL, nie czeka na PAY');
-  assert.equal(player.handFish.length, 1);
+  assert.equal(player.attachedFish.length, 1);
   assert.equal(player.freshDice.length, 1, 'żadna kość nie powinna zostać wydana (CATCH(SELF) pomija PAY całkowicie)');
 });
 
@@ -732,6 +733,8 @@ test('fishing: Striped Marlin onReveal DISCARD_REGRET(1) wykonuje się od razu p
     shoal, player, otherPlayers: [], regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
     diceIndices: [0, 1, 2], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
   });
+  assert.equal(player.regretHand.length, 2, 'bez "random" wybiera gracz');
+  discardChosenRegrets(player, freshRegretPile(), [1]);
   assert.equal(player.regretHand.length, 1, 'DISCARD_REGRET(1) z onReveal powinno odrzucić kartę natychmiast przy odkryciu');
 });
 
@@ -740,7 +743,8 @@ test('fishing: Hammerhead Shark onCatch DISCARD_FISH(1, SIZE:small) — rekin ZA
   const smallFish = byName('Cutthroat Trout'); // small
   assert.equal(smallFish.size, 'small');
   const player = freshPlayer('p1');
-  player.handFish.push(smallFish);
+  const other = { ...smallFish, id: 'other-small' };
+  player.handFish.push(smallFish, other);
   const shoal = freshShoal([shark]);
 
   const outcome = fishInOneGo({
@@ -754,13 +758,49 @@ test('fishing: Hammerhead Shark onCatch DISCARD_FISH(1, SIZE:small) — rekin ZA
   // Rekin JEST już w ręce (finishCatch dodaje go PRZED zwróceniem wyniku) —
   // ale eligibleFishIds NIE zawiera samego rekina (executeEffect liczy
   // kandydatów PRZED dopisaniem złowionej ryby do ręki).
-  assert.equal(player.handFish.length, 2, 'rekin + mała ryba, obie chwilowo w ręce do czasu rozstrzygnięcia wyboru');
-  assert.deepEqual(outcome.eligibleFishIds, [smallFish.id], 'jedyny kandydat to mała ryba, NIE sam rekin');
+  assert.equal(player.handFish.length, 3, 'rekin + dwie małe ryby chwilowo w ręce do czasu rozstrzygnięcia wyboru');
+  assert.deepEqual(outcome.eligibleFishIds, [smallFish.id, other.id], 'kandydaci to małe ryby, NIE sam rekin');
 
   const discarded = resolveCatchFishDiscardChoice(player, outcome.eligibleFishIds[0]);
   assert.equal(discarded.name, 'Cutthroat Trout');
-  assert.equal(player.handFish.length, 1, 'po rozstrzygnięciu: rekin zostaje, mała ryba odrzucona');
-  assert.equal(player.handFish[0].name, 'Hammerhead Shark');
+  assert.equal(player.handFish.length, 2, 'po rozstrzygnięciu: rekin i druga mała ryba zostają');
+  assert.deepEqual(player.handFish.map((f) => f.name), ['Cutthroat Trout', 'Hammerhead Shark']);
+});
+
+test('fishing: rekin sam zjada jedyną małą rybę, także z Rod of the Dead i próbą zignorowania', () => {
+  for (const rod of [undefined, itemByName('Rod of the Dead')]) {
+    const player = freshPlayer('p1');
+    player.equippedRod = rod;
+    player.handFish.push(byName('Cutthroat Trout'));
+    const outcome = fishInOneGo({
+      shoal: freshShoal([byName('Hammerhead Shark')]), player, otherPlayers: [], regretPile: freshRegretPile(), dinkPile: freshDinkPile(),
+      diceIndices: [0, 1, 2], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea', ignoreCatch: true,
+    });
+    assert.equal(outcome.outcome, 'caught');
+    assert.equal(outcome.outcome === 'caught' && outcome.eatenFish?.name, 'Cutthroat Trout');
+    assert.deepEqual(player.handFish.map((f) => f.name), ['Hammerhead Shark']);
+  }
+});
+
+test('MOUNT_TO_PLAYER: Rod of the Dead nie pyta i nie może tego zignorować, a pełne trofea nie przeszkadzają', () => {
+  for (const name of ['Orca', 'Eversquid', 'Iron Coffin', 'Whispering Skull', 'Amulet of Agartha', 'Colossal Squid', 'Gloom Orphan']) {
+    const fish = byName(name);
+    const player = freshPlayer('p1');
+    player.equippedRod = itemByName('Rod of the Dead');
+    player.boatDepth = fish.depth;
+    player.freshDice = [6, 6, 6].map((value) => ({ value, maxValue: 6, kind: 'player' as const }));
+    player.mountedFish = ['mount_x2_a', 'mount_x3', 'mount_x2_b'].map((slotId) => ({ fish: byName('Cax'), multiplier: 2, slotId }));
+    const shoal = { ...freshShoal([fish]), depth: fish.depth };
+    const base = { shoal, player, otherPlayers: [], regretPile: freshRegretPile(), rng: () => 0.5, location: 'sea' as const };
+    let result: { outcome: string } = revealFish(base);
+    if (result.outcome === 'revealed') {
+      result = payOrDecline({ ...base, dinkPile: freshDinkPile(), diceIndices: [0, 1, 2], equippedDifficultyModifier: 0, ignoreCatch: true });
+    }
+    assert.equal(result.outcome, 'caught', name);
+    assert.deepEqual(player.attachedFish.map((f) => f.name), [name]);
+    assert.equal(player.handFish.length, 0, name);
+    assert.equal(player.mountedFish.length, 3, name);
+  }
 });
 
 test('resolveCatchFishDiscardChoice: nieznane/nieaktualne id rzuca czytelny błąd (np. próba wskazania samego rekina)', () => {
@@ -903,8 +943,8 @@ test('fishing: Parasitic Larvae onReveal CATCH(SELF) — auto-łapie się BEZ wy
   });
 
   assert.equal(outcome.outcome, 'caught');
-  assert.equal(player.handFish.length, 1);
-  assert.equal(player.handFish[0].name, 'Parasitic Larvae');
+  assert.equal(player.attachedFish[0].name, 'Parasitic Larvae');
+  assert.equal(player.handFish.length, 0, 'DISPLAY_FACE_UP = MOUNT_TO_PLAYER: karta leży przy graczu');
   assert.equal(player.freshDice.length, diceCountBefore, 'CATCH(SELF) pomija PAY — żadna kość nie jest wydawana');
 });
 
@@ -1750,13 +1790,14 @@ test('REGRESJA (skorygowane): Humpback Whale (onReveal, Depth II) — ALL_PLAYER
     const remaining = perPlayer[p.id].remainingEffects;
     if (remaining) for (const eff of remaining) executeEffect(eff, { player: target, otherPlayers: [], regretPile: freshRegretPile(), rng: () => 0.5, location: 'sea' });
   }
+  for (const p of [player, other]) discardChosenRegrets(p, freshRegretPile(), [0, 2]);
   assert.equal(player.regretHand.length, 1, 'PO rozstrzygnięciu: DISCARD_REGRET(2) z 3 kart zostaje 1 (3-2=1)');
   assert.equal(other.regretHand.length, 1, 'to samo dla INNEGO gracza');
   assert.equal(other.freshDice[0].value, 3, 'INCREMENT_DICE(1) na kości "2" -> "3" (kolejna wyższa wartość)');
   assert.equal(player.freshDice[0].value, 4, 'INCREMENT_DICE(1) na kości "3" -> "4"');
 });
 
-test('REGRESJA (skorygowane): Orca (onCatch, Depth II) TRAFIA DO RĘKI (nie montuje się automatycznie), ale jest trwale niesprzedawalna i niemontowalna (PREVENT_SELL/PREVENT_TROPHY w danych)', () => {
+test('REGRESJA (skorygowane): Orca (onCatch, Depth II) zostaje PRZY GRACZU (ani w ręce, ani na trofeum) i jest trwale niesprzedawalna i niemontowalna (PREVENT_SELL/PREVENT_TROPHY w danych)', () => {
   const fish = byName('Orca');
   const player = freshPlayer('p1');
   player.freshDice = [{ value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }];
@@ -1770,28 +1811,21 @@ test('REGRESJA (skorygowane): Orca (onCatch, Depth II) TRAFIA DO RĘKI (nie mont
     diceIndices: [0, 1, 2], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
   });
   assert.equal(result.outcome, 'caught');
-  // ZGŁOSZONE SKORYGOWANIE: "chcę by Orca trafiała do ręki, ale nie dało
-  // się jej sprzedać ani mountować ani się jej pozbyć" — dane KARTY MAJĄ
-  // JAWNIE PREVENT_SELL(SELF)/PREVENT_TROPHY(SELF), co jest bez sensu dla
-  // ryby automatycznie montowanej (trofea nigdy nie są sprzedawalne) —
-  // silny sygnał, że ta karta MIAŁA trafiać do ręki, z trwałym zakazem.
   assert.equal(player.mountedFish.length, 0, 'Orca NIE montuje się już automatycznie');
-  assert.equal(player.handFish.length, 1, 'Orca trafia do ręki jak normalna złowiona ryba');
-  assert.equal(player.handFish[0].id, fish.id);
+  assert.equal(player.attachedFish.length, 1, 'Orca zostaje przy graczu');
+  assert.equal(player.attachedFish[0].id, fish.id);
 
-  // Modyfikator trudności Foul Fish (-1) działa na podstawie OBECNOŚCI W
-  // RĘCE (nie zamontowania) — patrz orcaFoulFishDifficultyBonus.
-  assert.equal(orcaFoulFishDifficultyBonus(player, 'foul'), -1, 'modyfikator trudności działa z ręki');
+  assert.equal(orcaFoulFishDifficultyBonus(player, 'foul'), -1, 'modyfikator trudności działa');
   assert.equal(orcaFoulFishDifficultyBonus(player, 'fair'), 0, 'modyfikator dotyczy TYLKO Foul Fish');
 
   // Trwale niesprzedawalna.
-  assert.throws(() => sellFish(player.handFish[0], getMadnessTier(0)), EngineError, 'sprzedaż pojedyncza musi się nie udać');
+  assert.throws(() => sellFish(player.attachedFish[0], getMadnessTier(0)), EngineError, 'sprzedaż pojedyncza musi się nie udać');
   assert.throws(() => sellFishBatch(player, [fish.id], freshRegretPile()), EngineError, 'sprzedaż wsadowa musi się nie udać');
-  assert.equal(player.handFish.length, 1, 'Orca WCIĄŻ w ręce po nieudanej próbie sprzedaży (żadna mutacja)');
+  assert.equal(player.attachedFish.length, 1, 'Orca WCIĄŻ przy graczu po nieudanej próbie sprzedaży (żadna mutacja)');
 
   // Trwale niemontowalna.
   assert.throws(() => mountFish(player, fish.id, { id: 'mount_x2', multiplier: 2 }), EngineError, 'montaż musi się nie udać');
-  assert.equal(player.handFish.length, 1, 'Orca WCIĄŻ w ręce po nieudanej próbie montażu');
+  assert.equal(player.attachedFish.length, 1, 'Orca WCIĄŻ przy graczu po nieudanej próbie montażu');
 });
 
 test('REGRESJA: Gloom Orphan (onReveal, Depth III) — CATCH(SELF) jako pierwszy człon sekwencji auto-łapie się (wzorzec catch_self już istniał, teraz PARSUJE się poprawnie)', () => {
@@ -1803,7 +1837,7 @@ test('REGRESJA: Gloom Orphan (onReveal, Depth III) — CATCH(SELF) jako pierwszy
   const result = revealFish({ shoal, player, otherPlayers: [], regretPile: freshRegretPile(), rng: () => 0.5, location: 'sea' });
 
   assert.equal(result.outcome, 'caught', 'CATCH(SELF) powinno auto-złowić przy odkryciu, bez PAY');
-  assert.equal(player.handFish.length, 1, 'Appendix p.27: "can be sold or mounted BY NORMAL RULES" — trafia do ręki normalnie, NIE auto-montaż (MODIFIER:PASSIVE świadomie pominięte, "usuwane po zamontowaniu" i tak)');
+  assert.equal(player.attachedFish.length, 1, 'zostaje przy graczu jak każda karta MOUNT_TO_PLAYER (decyzja użytkownika; instrukcja s. 27 pozwala sprzedać i montować)');
 });
 
 test('f080 (Abyssal Star, onCatch): DRAW_REGRET(2) wykonuje się, CHOOSE(PEEK_ROW,PEEK_COLUMN) daje pending_catch_choice z dwiema opcjami', () => {
@@ -2016,11 +2050,11 @@ test('executeHandTradeCatch: rzuca EngineError, jeśli ryba nie ma mechaniki wym
 // Whispering Skull?" — MOUNT_TO_PLAYER samo w sobie JEST obsługiwane, ale
 // TE zdolności (MODIFIER:PASSIVE) były całkowicie nieobsłużone ────────────
 
-test('REGRESJA: Whispering Skull — peek działa TYLKO gdy ryba jest zamontowana, i TYLKO raz na turę', () => {
+test('REGRESJA: Whispering Skull — peek działa TYLKO gdy ryba jest przy graczu, i TYLKO raz na turę', () => {
   const player = freshPlayer('p1');
-  assert.throws(() => canUseWhisperingSkullPeek(player, false), EngineError, 'brak zamontowanej ryby -> błąd');
+  assert.throws(() => canUseWhisperingSkullPeek(player, false), EngineError, 'brak karty -> błąd');
 
-  player.mountedFish.push({ fish: byName('Whispering Skull'), multiplier: 2, slotId: 'mount_x2_a' });
+  player.attachedFish.push(byName('Whispering Skull'));
   canUseWhisperingSkullPeek(player, false); // nie rzuca -> OK, dostępne
   assert.throws(() => canUseWhisperingSkullPeek(player, true), EngineError, 'już użyte w tej turze -> błąd');
 
@@ -2030,18 +2064,16 @@ test('REGRESJA: Whispering Skull — peek działa TYLKO gdy ryba jest zamontowan
   assert.equal(shoal.hidden.length, 2, 'podgląd nie usuwa karty z shoala');
 });
 
-test('REGRESJA (skorygowane): Iron Coffin — oferta wymaga karty W RĘCE (nie zamontowanej — "powinno być jak Orca"), DWÓCH RÓŻNYCH kart Regret, i celu z miejscem na aktywną kość + czymś w Spent Pool', () => {
+test('REGRESJA (skorygowane): Iron Coffin — oferta wymaga karty przy graczu, DWÓCH RÓŻNYCH kart Regret, i celu z miejscem na aktywną kość + czymś w Spent Pool', () => {
   const player = freshPlayer('p1');
   player.regretHand = [1, 3, 0].map(v => ({ value: v, text: 'Test regret.' }));
   const target = freshPlayer('p2');
   target.freshDice = [{ value: 1, maxValue: 6, kind: 'player' }];
   target.spentDice = [{ value: 2, maxValue: 6, kind: 'player' }];
 
-  assert.throws(() => offerIronCoffinRegretTrade(player, [0, 1], target, 8), EngineError, 'brak karty w ręce -> błąd');
+  assert.throws(() => offerIronCoffinRegretTrade(player, [0, 1], target, 8), EngineError, 'brak karty -> błąd');
 
-  // ZGŁOSZONE ROZSZERZENIE: "Iron coffin powinno być jak Orca — w ręce" —
-  // karta trafia do handFish (fishing.ts, hasPreventSellSelf), nie mountedFish.
-  player.handFish.push(byName('Iron Coffin'));
+  player.attachedFish.push(byName('Iron Coffin'));
   assert.throws(() => offerIronCoffinRegretTrade(player, [0, 0], target, 8), EngineError, 'te same dwa indeksy -> błąd');
   offerIronCoffinRegretTrade(player, [0, 1], target, 8); // nie rzuca -> OK, dowolne wartości (skorygowane: NIE wartość ≤2, tylko liczba=2)
 
@@ -2156,7 +2188,7 @@ test('REGRESJA: Bone Wheel — DOKŁADNE dopasowanie (bez nadmiaru) nie zmienia 
   assert.equal(player.spentDice.length, 2, 'obie kości normalnie w Spent Pool');
 });
 
-test('REGRESJA (krytyczny błąd): Whispering Skull TRAFIA do mountedFish po złowieniu (MOUNT_TO_PLAYER jest DRUGIM krokiem sekwencji, PO DRAW_REGRET(2) — wcześniej gubione całkowicie)', () => {
+test('REGRESJA (krytyczny błąd): Whispering Skull zostaje przy graczu i nie zajmuje trofeum, także z MOUNT_TO_PLAYER jako drugim krokiem', () => {
   const player = freshPlayer('p1');
   player.freshDice = [{ value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }];
   player.boatDepth = 2;
@@ -2169,13 +2201,13 @@ test('REGRESJA (krytyczny błąd): Whispering Skull TRAFIA do mountedFish po zł
     diceIndices: [0, 1, 2], equippedDifficultyModifier: 0, rng: () => 0.5, location: 'sea',
   });
   assert.equal(result.outcome, 'caught', 'powinno się złowić');
-  assert.equal(player.mountedFish.length, 1, 'MUSI trafić do mountedFish (był całkowicie gubiony przed naprawą)');
-  assert.equal(player.mountedFish[0].fish.name, 'Whispering Skull');
+  assert.equal(player.mountedFish.length, 0, 'NIE zajmuje miejsca na trofeum');
+  assert.deepEqual(player.attachedFish.map((f) => f.name), ['Whispering Skull']);
   assert.equal(player.handFish.length, 0, 'NIE powinien trafić do ręki');
   assert.equal(player.regretHand.length, 2, 'DRAW_REGRET(2) z sekwencji PRZED MOUNT_TO_PLAYER musi się WCIĄŻ wykonać');
 });
 
-test('REGRESJA (skorygowane): Iron Coffin TRAFIA DO RĘKI (jak Orca — na wyraźne żądanie, mimo braku PREVENT_SELL w danych, rozpoznawana po nazwie), DRAW_REGRET(2) WCIĄŻ się wykonuje, trwale niesprzedawalna/niemontowalna', () => {
+test('REGRESJA (skorygowane): Iron Coffin zostaje PRZY GRACZU (jak Orca — na wyraźne żądanie, mimo braku PREVENT_SELL w danych, rozpoznawana po nazwie), DRAW_REGRET(2) WCIĄŻ się wykonuje, trwale niesprzedawalna/niemontowalna', () => {
   const player = freshPlayer('p1');
   player.freshDice = [{ value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }];
   player.boatDepth = 2;
@@ -2189,15 +2221,15 @@ test('REGRESJA (skorygowane): Iron Coffin TRAFIA DO RĘKI (jak Orca — na wyra�
   });
   assert.equal(result.outcome, 'caught');
   assert.equal(player.mountedFish.length, 0, 'Iron Coffin NIE montuje się już automatycznie');
-  assert.equal(player.handFish.length, 1, 'Iron Coffin trafia do ręki jak normalna złowiona ryba');
+  assert.equal(player.attachedFish.length, 1, 'Iron Coffin zostaje przy graczu');
   assert.equal(player.regretHand.length, 2, 'DRAW_REGRET(2) z sekwencji PRZED MOUNT_TO_PLAYER musi się WCIĄŻ wykonać');
 
-  assert.throws(() => sellFish(player.handFish[0], getMadnessTier(0)), EngineError, 'sprzedaż musi się nie udać');
+  assert.throws(() => sellFish(player.attachedFish[0], getMadnessTier(0)), EngineError, 'sprzedaż musi się nie udać');
   assert.throws(() => mountFish(player, fish.id, { id: 'mount_x2', multiplier: 2 }), EngineError, 'montaż musi się nie udać');
-  assert.equal(player.handFish.length, 1, 'Iron Coffin WCIĄŻ w ręce po obu nieudanych próbach');
+  assert.equal(player.attachedFish.length, 1, 'Iron Coffin WCIĄŻ przy graczu po obu nieudanych próbach');
 });
 
-test('REGRESJA (skorygowane): Eversquid TRAFIA DO RĘKI (jak Orca, PREVENT_SELL w danych — NIE montuje się mimo obecności MOUNT_TO_PLAYER w sekwencji), DRAW_REGRET(2) WCIĄŻ się wykonuje, trwale niesprzedawalna/niemontowalna, modyfikator trudności Fair Fish działa z ręki', () => {
+test('REGRESJA (skorygowane): Eversquid zostaje PRZY GRACZU (jak Orca, PREVENT_SELL w danych — NIE montuje się mimo obecności MOUNT_TO_PLAYER w sekwencji), DRAW_REGRET(2) WCIĄŻ się wykonuje, trwale niesprzedawalna/niemontowalna, modyfikator trudności Fair Fish działa', () => {
   const player = freshPlayer('p1');
   player.freshDice = [{ value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }, { value: 6, maxValue: 6, kind: 'player' }];
   player.boatDepth = 3;
@@ -2211,13 +2243,21 @@ test('REGRESJA (skorygowane): Eversquid TRAFIA DO RĘKI (jak Orca, PREVENT_SELL 
   });
   assert.equal(result.outcome, 'caught');
   assert.equal(player.mountedFish.length, 0, 'Eversquid NIE montuje się (PREVENT_SELL w danych — ten sam wzorzec co Orca)');
-  assert.equal(player.handFish.length, 1, 'Eversquid trafia do ręki jak normalna złowiona ryba');
+  assert.equal(player.attachedFish.length, 1, 'Eversquid zostaje przy graczu');
   assert.equal(player.regretHand.length, 2, 'DRAW_REGRET(2) z sekwencji PRZED MOUNT_TO_PLAYER musi się WCIĄŻ wykonać');
 
-  assert.equal(eversquidFairFishDifficultyBonus(player, 'fair'), -1, 'modyfikator trudności działa z ręki');
+  assert.equal(eversquidFairFishDifficultyBonus(player, 'fair'), -1, 'modyfikator trudności działa');
   assert.equal(eversquidFairFishDifficultyBonus(player, 'foul'), 0, 'modyfikator dotyczy TYLKO Fair Fish');
 
-  assert.throws(() => sellFish(player.handFish[0], getMadnessTier(0)), EngineError);
+  assert.throws(() => sellFish(player.attachedFish[0], getMadnessTier(0)), EngineError);
   assert.throws(() => mountFish(player, fish.id, { id: 'mount_x2', multiplier: 2 }), EngineError);
-  assert.equal(player.handFish.length, 1, 'Eversquid WCIĄŻ w ręce po obu nieudanych próbach');
+  assert.equal(player.attachedFish.length, 1, 'Eversquid WCIĄŻ przy graczu po obu nieudanych próbach');
+});
+
+test('Madness a karty bez nadrukowanej wartości: Orca (0) dostaje modyfikator, Whispering Skull nie ma wartości', () => {
+  const tier = (fair: number, foul: number) => ({ fairValueMod: fair, foulValueMod: foul }) as any;
+  assert.equal(applyMadnessValue(byName('Orca'), tier(2, -2)), 2);
+  assert.equal(applyMadnessValue(byName('Orca'), tier(-2, 2)), 0, 'nigdy poniżej zera');
+  assert.equal(applyMadnessValue(byName('Whispering Skull'), tier(-2, 2)), 0);
+  assert.equal(applyMadnessValue(byName('Iron Coffin'), tier(-2, 2)), 2);
 });

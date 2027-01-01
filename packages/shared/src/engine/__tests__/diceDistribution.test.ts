@@ -171,7 +171,7 @@ test('createOmenDie: rzuca TYLKO wartości 1-4, nigdy 0 ani 5+', () => {
   }
 });
 
-test('REGRESJA: Amulet of Agartha (f040) — TERAZ istnieje w danych (xlsx, Depth II), auto-montaż + przyznanie Omen Die przy złowieniu', () => {
+test('REGRESJA: Amulet of Agartha (f040) — TERAZ istnieje w danych (xlsx, Depth II), zostaje przy graczu + przyznanie Omen Die przy złowieniu', () => {
   const fish = require('../../data/fish.json');
   const found = fish.find((f: any) => /agarth?a/i.test(f.name));
   assert.ok(found, 'Amulet of Agartha powinien istnieć w danych po przejściu na Deep_Regrets_Fish.xlsx (117 ryb, Depth I+II+III)');
@@ -192,9 +192,9 @@ test('REGRESJA: Amulet of Agartha (f040) — TERAZ istnieje w danych (xlsx, Dept
   });
 
   assert.equal(result.outcome, 'caught');
-  assert.equal(player.handFish.length, 0, 'Amulet NIGDY nie trafia do ręki normalnie — auto-montaż');
-  assert.equal(player.mountedFish.length, 1, 'powinien być automatycznie zamontowany');
-  assert.equal(player.mountedFish[0].fish.id, found.id);
+  assert.equal(player.handFish.length, 0, 'Amulet NIGDY nie trafia do ręki');
+  assert.equal(player.mountedFish.length, 0, 'nie zajmuje miejsca na trofeum');
+  assert.equal(player.attachedFish[0].id, found.id);
   assert.equal(player.freshDice.length, freshBefore + 1 - 3, 'Omen Die dodana do Fresh (3 wydane na PAY, +1 Omen = freshBefore-3+1)');
   const omenDie = player.freshDice[player.freshDice.length - 1];
   assert.equal(omenDie.color, 'omen');

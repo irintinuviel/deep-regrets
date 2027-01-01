@@ -13,6 +13,7 @@ export function pendingAnswer(room: any, id: string): [string, any] | null {
   const others = [...room.internal.keys()].filter((x: string) => x !== id);
   const hiddenShoals = range(9).filter((i) => room.shoalStates[i].hidden.length > 0 && !room.shoalStates[i].revealed);
   if (d.regretStealOffered) return ['RESOLVE_REGRET_STEAL', { playerId: pick(others.filter((o) => room.internal.get(o).engine.regretHand.length > 0)) }];
+  if (d.regretDiscardOffered) return ['RESOLVE_REGRET_DISCARD', { indices: range(d.regretDiscardOffered) }];
   if (d.pendingRefreshChoice) {
     const r = d.pendingRefreshChoice;
     return r.stage === 'select_active'

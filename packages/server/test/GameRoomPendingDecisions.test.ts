@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot } from '@colyseus/testing';
 import { createGameServer } from '../src/gameServer';
+import { autoDayStart } from './dayStart';
 
 let TEST_PORT = 26800;
 function sleep(ms: number): Promise<void> {
@@ -235,6 +236,7 @@ test('FISH_ACTION zablokowane, jeśli jest nierozstrzygnięta decyzja Can of Wor
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -290,6 +292,7 @@ test('EAT_FISH zablokowane, jeśli jest nierozstrzygnięta decyzja Can of Worms'
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -329,6 +332,7 @@ test('RESOLVE_CAN_OF_WORMS: nieznany/niepasujący shoalIndex rzuca czytelny ERRO
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -351,6 +355,7 @@ test('RESOLVE_EAT_FISH_CHOICE z diceIndex: gracz wybiera KONKRETNĄ kość do zw
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -407,6 +412,7 @@ test('Rekiny (DISCARD_FISH): złowienie z małą rybą w ręce -> panel wyboru, 
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -545,6 +551,7 @@ test('REVEAL_FISH: limit "1 odkrycie na turę" w GRZE SOLO — regresja na błą
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 1);
     alice.send('START_GAME', {});
@@ -653,6 +660,7 @@ test('REGRESJA: gracz BEZ świeżego odkrycia w tej turze może swobodnie zają�
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -719,6 +727,7 @@ test('REGRESJA: gracz, który ŚWIEŻO odkrył WŁASNĄ rybę w tej turze, NIE M
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -787,6 +796,7 @@ test('REGRESJA: po świeżym odkryciu NOWEJ ryby, gracz NIE MOŻE zająć się �
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     await waitUntil(room, () => room.state.players.size === 2);
@@ -882,6 +892,7 @@ test('REGRESJA: odkrycie Geist (Difficulty=0) i wzięcie z niego Dinka (decline)
   const colyseus = await boot(createGameServer(), TEST_PORT++);
   try {
     const room = await colyseus.createRoom('game_room', {});
+    autoDayStart(room);
     const alice = await colyseus.connectTo(room);
     const bob = await colyseus.connectTo(room);
     const clients: Record<string, any> = { [alice.sessionId]: alice, [bob.sessionId]: bob };
