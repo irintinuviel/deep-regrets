@@ -221,6 +221,7 @@
   #infoTip .madness-table .m-dice { background: #66695c; }
   #infoTip .madness-table .m-shops { background: #7a4a12; white-space: nowrap; }
   #infoTip .madness-table tr.now td { box-shadow: 0 -3px 0 var(--lime), 0 3px 0 var(--lime); }
+  .dice-help { float: right; margin: 0 0 4px 12px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; }
   #infoTip .dice-table td { white-space: nowrap; }
   #infoTip .dice-sides { display: flex; gap: 6px; }
   #infoTip .dice-sides .die { width: 30px; height: 42px; }
@@ -411,16 +412,9 @@
   .player-board.no-art .board-label { display: block; }
   .player-board.no-art .board-zone { border: 1px dashed rgba(255,255,255,0.55); border-radius: 1cqw; }
   .board-tucked { position: relative; container-type: inline-size; aspect-ratio: 100 / 15; overflow: hidden; }
-  .player-card.own .board-tucked:first-child { aspect-ratio: 100 / 27; }
-  .mount-slot {
-    position: absolute; top: 0; bottom: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border: 2px dashed var(--lime); border-radius: 1.4cqw 1.4cqw 0 0; background: rgba(200,214,46,0.14); color: var(--lime);
-    font-size: max(11px, 3cqw); box-shadow: none;
-  }
-  .mount-slot b { font-size: 1.05em; }
-  .mount-slot:hover:not(:disabled) { background: rgba(200,214,46,0.34); }
-  .mount-slot:disabled { opacity: 0.4; }
+  .player-card.own .board-tucked:has(+ .player-board) { aspect-ratio: 100 / 27; }
   .player-board .board-mount { top: 0; width: 30.8%; height: 13.5%; padding: 0; background: none; border: 0.4cqw solid var(--lime); border-radius: 1cqw; box-shadow: none; }
+  .mount-open { display: block; width: 100%; margin-bottom: 8px; padding: 10px; }
   .player-board .board-mount:hover { background: rgba(200,214,46,0.3); }
   #mountModal .modal-box { max-width: min(1000px, 94vw); width: max-content; }
   #mountSlots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
@@ -775,12 +769,8 @@
   .sell-drag-card.dragging { opacity: 0.35; cursor: grabbing; }
   .sell-drag-card.drag-over { outline: 3px solid var(--gold); }
   .sell-drag-card .sell-drag-pos {
-    position: absolute; top: 58px; left: 4px; z-index: 3; background: rgba(0,0,0,0.7);
-    color: var(--gold); font-weight: bold; font-size: 12px; border-radius: 5px; padding: 1px 6px;
-  }
-  .sell-drag-card .sell-drag-remove {
-    position: absolute; top: 58px; right: 4px; z-index: 3; background: rgba(0,0,0,0.7);
-    border: none; color: #ff8a8a; font-size: 12px; border-radius: 5px; padding: 1px 6px; cursor: pointer;
+    position: absolute; top: 34%; left: 50%; transform: translateX(-50%); z-index: 3; min-width: 34px; padding: 3px 8px; text-align: center;
+    border: 2px solid var(--ink); border-radius: 8px; background: var(--lime); color: var(--ink); font: 400 20px/1.2 'Alfa Slab One', Georgia, serif;
   }
   .die-select-box .name { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
   .die-select-box .effect { color: var(--text-dim); margin-bottom: 6px; }
@@ -983,7 +973,6 @@
   .modal-box button:disabled { background: #c9bd9b; color: #6d6249; border-color: #6d6249; }
   .die-select-box, .market-item { background: rgba(255,255,255,0.45); border: 2px solid var(--ink); border-radius: var(--rough); }
   .lp-banner { background: var(--hatch), var(--paper); color: var(--ink); border: 3px solid var(--ink); --text-dim: #5d5036; }
-  .sell-drag-card .sell-drag-remove { background: var(--ink); color: #ff9a86; box-shadow: none; }
 
   .score-table { width: 100%; border-collapse: collapse; margin: 4px 0 14px; }
   .score-table th { font-size: 12px; text-align: center; color: var(--text-dim); padding: 4px 8px; }
@@ -1159,7 +1148,7 @@
 
     <div class="modal-overlay hidden" id="refreshModal">
       <div class="modal-box" style="max-width:560px;">
-        <h2 id="refreshTitle">Refresh dice</h2>
+        <span class="info-word dice-help" tabindex="0" data-info="dice">Dice ?</span><h2 id="refreshTitle">Refresh dice</h2>
         <p class="modal-sub" id="refreshSub"></p>
         <div id="refreshOptions" class="dinks-grid"></div>
         <button id="refreshConfirm" style="width:100%; margin-top:10px;">Confirm</button>
@@ -1304,7 +1293,7 @@
 
     <div class="modal-overlay hidden" id="tackleDiceActivationModal">
       <div class="modal-box" style="max-width:560px;">
-        <h2>Choose your active dice</h2>
+        <span class="info-word dice-help" tabindex="0" data-info="dice">Dice ?</span><h2>Choose your active dice</h2>
         <p class="modal-sub" id="tackleDiceActivationSub"></p>
         <div id="tackleDiceActivationOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;"></div>
         <button id="tackleDiceActivationConfirm" style="width:100%; margin-top:10px;" disabled>Confirm</button>
@@ -1313,7 +1302,7 @@
 
     <div class="modal-overlay hidden" id="refreshDiceChoiceModal">
       <div class="modal-box" style="max-width:480px;">
-        <h2>Refresh dice</h2>
+        <span class="info-word dice-help" tabindex="0" data-info="dice">Dice ?</span><h2>Refresh dice</h2>
         <p class="modal-sub" id="refreshDiceChoiceSub"></p>
         <div id="refreshDiceChoiceOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;"></div>
       </div>
@@ -1321,7 +1310,7 @@
 
     <div class="modal-overlay hidden" id="freshDiceRerollChoiceModal">
       <div class="modal-box" style="max-width:480px;">
-        <h2>Reroll dice</h2>
+        <span class="info-word dice-help" tabindex="0" data-info="dice">Dice ?</span><h2>Reroll dice</h2>
         <p class="modal-sub" id="freshDiceRerollChoiceSub"></p>
         <div id="freshDiceRerollChoiceOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;"></div>
       </div>
@@ -1337,7 +1326,7 @@
 
     <div class="modal-overlay hidden" id="incrementDiceChoiceModal">
       <div class="modal-box" style="max-width:480px;">
-        <h2 id="incrementDiceChoiceTitle">Increase a die</h2>
+        <span class="info-word dice-help" tabindex="0" data-info="dice">Dice ?</span><h2 id="incrementDiceChoiceTitle">Increase a die</h2>
         <div class="modal-sub" id="incrementDiceChoiceSub"></div>
         <div id="incrementDiceChoiceOptions" style="display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;"></div>
       </div>
@@ -4175,7 +4164,7 @@ function showInfoTip(target) {
   tip.classList.toggle('madness', el.dataset.info === 'madness');
   const at = el.getBoundingClientRect();
   const { width, height } = tip.getBoundingClientRect();
-  const beside = el.dataset.info === 'depth';
+  const beside = el.dataset.info === 'depth' || el.classList.contains('dice-help'); // obok, żeby nie zasłaniać kości w okienku
   const left = beside ? at.right + 8 : at.left + at.width / 2 - width / 2;
   const below = at.bottom + 10;
   const top = beside ? at.top : below + height > innerHeight ? at.top - height - 10 : below;
@@ -5390,16 +5379,12 @@ function renderPlayerBoard(p, isOwn) {
   const label = (left, text, top) => `<span class="board-label" style="left:${left}%; top:${top}%;">${text}</span>`;
   // Karty wsunięte pod krawędź: trofea nad planszą, sprzęt pod nią, na wysokości swoich slotów.
   const tucked = (cards) => {
-    const filled = cards.filter((c) => c.name || c.mount !== undefined);
-    return filled.length ? `<div class="board-tucked">${filled.map((c) => c.mount !== undefined
-      ? `<button class="mount-slot" data-mount-slot="${c.mount}" style="left:${c.left}%; width:${c.width}%;" ${canMount ? '' : 'disabled'}>Mount<b>${MOUNT_SLOT_NAMES[c.mount]}</b></button>`
-      : `<div class="tucked-card" data-slot="${c.slot}" style="left:${c.left}%; width:${c.width}%;" title="${c.title ?? c.name}"><img src="${c.src}" alt="" onerror="this.remove()">${c.price ?? ''}<span>${c.name}</span></div>`).join('')}</div>` : '';
+    const filled = cards.filter((c) => c.name);
+    return filled.length ? `<div class="board-tucked">${filled.map((c) => `<div class="tucked-card" data-slot="${c.slot}" style="left:${c.left}%; width:${c.width}%;" title="${c.title ?? c.name}"><img src="${c.src}" alt="" onerror="this.remove()">${c.price ?? ''}<span>${c.name}</span></div>`).join('')}</div>` : '';
   };
-  const trophies = tucked(TROPHY_SLOTS.map(([slot, left], slotIndex) => {
+  const trophies = tucked(TROPHY_SLOTS.map(([slot, left]) => {
     const fish = p.mountedFish.find((m) => m.slotId === slot);
-    if (!fish) {
-      return isOwn && p.location === 'port' && myHand.length ? { slot, mount: slotIndex, left: left - 6.2, width: 30.8 } : { slot };
-    }
+    if (!fish) return { slot };
     const points = mountedPoints(p, fish);
     const each = valueAfterMadness(fish.value, fish.type, p.regretCardCount);
     const change = madnessValueChange(fish.value, fish.type, p.regretCardCount);
@@ -5413,7 +5398,10 @@ function renderPlayerBoard(p, isOwn) {
     { slot: 'rod', left: 34.6, width: 30.8, name: p.equippedRodName, src: `/assets/items/${p.equippedRodId}.png` },
     { slot: 'reel', left: 66.8, width: 30.8, name: p.equippedReelName, src: `/assets/items/${p.equippedReelId}.png` },
   ]);
+  // Jeden przycisk do całego montowania; wolne miejsca na planszy też są klikalne. Najpierw proponujemy ×3.
+  const firstFree = (freeSlots.find((s) => s.i === 1) ?? freeSlots[0])?.i;
   return `
+    ${freeSlots.length ? `<button class="mount-open primary" data-mount-slot="${firstFree}">Mount fish</button>` : ''}
     ${trophies}
     <div class="player-board${noArt ? ' no-art' : ''}" style="background:${PLAYER_DIE_COLORS[p.dieColor] ?? PLAYER_DIE_COLORS.red};">
       ${noArt ? '' : `<img class="board-art" src="/assets/player-cards/${p.dieColor}.jpg" alt="">`}
@@ -5767,7 +5755,6 @@ function renderSellQueueModal() {
     card.dataset.index = i;
     card.innerHTML = `
       <span class="sell-drag-pos">${i + 1}</span>
-      <button class="sell-drag-remove" data-remove="${i}" title="Remove" aria-label="Remove">×</button>
       ${renderFishCardArt(fish)}
       <div class="card-bottom-panel">
         <div class="name" style="font-size:12px;">${fish.name}</div>
@@ -5821,9 +5808,11 @@ function renderSellQueueModal() {
     }
   };
 
-  listDiv.querySelectorAll('[data-remove]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      sellQueue.splice(Number(btn.getAttribute('data-remove')), 1);
+  // Klik gdziekolwiek na karcie cofa ją do ręki, tak jak klik w ręce dodaje do kolejki.
+  listDiv.querySelectorAll('.sell-drag-card').forEach((card) => {
+    card.title = 'Click to put it back in your hand';
+    card.addEventListener('click', () => {
+      sellQueue.splice(Number(card.dataset.index), 1);
       renderSellQueueModal();
       renderHand();
     });
