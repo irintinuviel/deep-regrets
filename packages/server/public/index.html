@@ -768,6 +768,11 @@
   }
   .sell-drag-card.dragging { opacity: 0.35; cursor: grabbing; }
   .sell-drag-card.drag-over { outline: 3px solid var(--gold); }
+  #sellQueueTotal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 12px; font-size: 15px; }
+  #sellQueueTotal b { font: 400 24px/1.2 'Alfa Slab One', Georgia, serif; }
+  #sellQueueTotal .sale-regret { color: #a3202b; font-weight: bold; }
+  .sale-price { color: var(--lime); font: 400 20px/1.2 'Alfa Slab One', Georgia, serif; }
+  .sale-price small { color: #ff9a86; font-size: 12px; }
   .sell-drag-card .sell-drag-pos {
     position: absolute; top: 34%; left: 50%; transform: translateX(-50%); z-index: 3; min-width: 34px; padding: 3px 8px; text-align: center;
     border: 2px solid var(--ink); border-radius: 8px; background: var(--lime); color: var(--ink); font: 400 20px/1.2 'Alfa Slab One', Georgia, serif;
@@ -1127,6 +1132,7 @@
         <div id="sellQueueHandList" style="display:flex; gap:10px; overflow-x:auto; padding:10px 2px; min-height:140px; border:1px dashed var(--panel-border); border-radius:10px;"></div>
         <div style="font-size:12px; color:var(--text-dim); margin:14px 0 4px;">Selling order</div>
         <div id="sellQueueDragList" style="display:flex; gap:10px; overflow-x:auto; padding:10px 2px; min-height:140px; border:1px solid var(--panel-border); border-radius:10px;"></div>
+        <div id="sellQueueTotal" aria-live="polite"></div>
         <div style="display:flex; gap:8px; margin-top:12px;">
           <button id="sellQueueConfirm" style="flex:1;">Sell all</button>
           <button id="sellQueueClose" style="flex:0 0 auto;">Close</button>
@@ -1287,7 +1293,6 @@
       <div class="day-splash-box">
         <div class="day-sub">TACKLE DICE DRAWN</div>
         <div id="tackleDiceSplashDice" style="display:flex; gap:10px; justify-content:center; margin:14px 0;"></div>
-        <div class="day-detail">Click to choose your active dice.</div>
       </div>
     </div>
 
@@ -2127,6 +2132,7 @@ function showTackleDiceSplash(pending) {
     Fx.play('dice');
     showSplashOverlay(overlay, 2200, () => {
       onDone();
+      if (!pending.maxDice) return; // zmieściły się w limicie i są już aktywne
       pendingTackleActivation = pending;
       tackleActivationSelectedIndices = [];
       renderTackleDiceActivationModal();
@@ -3362,6 +3368,10 @@ function wireRoom(room) {
   });
   room.onMessage('TACKLE_DICE_PURCHASE_PENDING', (msg) => {
     log(`Dice Shop: drew ${msg.drawnDice.map((d) => d.color).join(', ')}`, 'log-ok');
+    showTackleDiceSplash(msg);
+  });
+  room.onMessage('TACKLE_DICE_ADDED', (msg) => {
+    log(`Dice Shop: ${msg.drawnDice.map((d) => d.color).join(', ')} added to your active dice`, 'log-ok');
     showTackleDiceSplash(msg);
   });
   room.onMessage('PORT_ARRIVAL_INFO', (msg) => {
@@ -5678,6 +5688,23 @@ function renderHand() {
  *  SELL_FISH_BATCH z kolejnością DOKŁADNIE taką, jak w tej liście —
  *  kolejność wpływa na łączny zysk (dynamiczny próg Madness), więc UI musi
  *  jednoznacznie pokazywać i pozwalać kontrolować tę kolejność. */
+/** Ile dostaniesz za każdą rybę w tej kolejności (jak sellFishBatch na serwerze):
+ *  każda Foul dobiera Regret, a ten zmienia cenę następnych ryb. */
+function previewSale() {
+  const p = me();
+  const regretsPerDraw = 1 + myAttached.filter((f) => f.name === 'Gloom Orphan' || f.name === 'Parasitic Larvae').length;
+  let regrets = p.regretCardCount;
+  const prices = sellQueue.map((id) => {
+    const fish = myHand.find((f) => f.id === id);
+    const price = valueAfterMadness(fish?.value, fish?.type, regrets);
+    if (fish?.type === 'foul') regrets += regretsPerDraw;
+    return price;
+  });
+  const total = prices.reduce((a, b) => a + b, 0);
+  const received = Math.min(total, Math.max(0, 10 - p.fishbucks)); // limit 10$
+  return { prices, total, received, regrets: regrets - p.regretCardCount };
+}
+
 function renderSellQueueModal() {
   const modal = $('sellQueueModal');
   if (!modal) return;
@@ -5745,6 +5772,8 @@ function renderSellQueueModal() {
   // ── Sekcja "Kolejka sprzedaży" (cel przeciągania + zmiana kolejności).
   const listDiv = $('sellQueueDragList');
   listDiv.innerHTML = '';
+  const sale = previewSale();
+  $('sellQueueTotal').innerHTML = `<b>You get ${sale.received}$</b>${sale.regrets ? `<span class="sale-regret">and draw ${sale.regrets} Regret</span>` : ''}${sale.received < sale.total ? `<span>${sale.total - sale.received}$ is lost: you can have at most 10$</span>` : ''}`;
 
   sellQueue.forEach((id, i) => {
     const fish = myHand.find((f) => f.id === id);
@@ -5758,6 +5787,7 @@ function renderSellQueueModal() {
       ${renderFishCardArt(fish)}
       <div class="card-bottom-panel">
         <div class="name" style="font-size:12px;">${fish.name}</div>
+        <div class="sale-price">${sale.prices[i]}$${fish.type === 'foul' ? ' <small>+ Regret</small>' : ''}</div>
       </div>
     `;
     // Natywne HTML5 drag & drop — przeciąganie W POZIOMIE, na wyraźne żądanie.

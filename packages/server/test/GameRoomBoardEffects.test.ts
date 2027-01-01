@@ -321,7 +321,7 @@ test('Sklep z kośćmi: zniżka 1 $ przy 13 Regretach', () => withGame(async (g)
   g.engine.regretHand = regrets(13);
   g.engine.fishbucks = 2;
   await g.send(g.me, 'BUY_FROM_SHOP', { shop: 'tackleDice', tier: 3 });
-  assert.equal(g.last(g.me, 'TACKLE_DICE_PURCHASE_PENDING').drawnDice.length, 2);
+  assert.equal(g.last(g.me, 'TACKLE_DICE_ADDED').drawnDice.length, 2);
   assert.equal(g.engine.fishbucks, 0);
 }));
 
@@ -668,4 +668,26 @@ test('Nieobecny gracz z odkrytą rybą bierze Dinka, zamiast zatrzymać grę', (
   g.room.playForAbsent();
   assert.equal(g.engine.handDinks.length, 1);
   assert.equal(g.active(), g.other.sessionId);
+}));
+
+test('Kupione kości: w limicie są od razu aktywne, wybór dopiero po przekroczeniu limitu', () => withGame(async (g) => {
+  inPort(g);
+  g.engine.regretHand = []; // limit 4, gracz ma 3 aktywne
+  g.engine.fishbucks = 10;
+  g.engine.spentDice = [{ value: 1, maxValue: 3, kind: 'player' }];
+  await g.send(g.me, 'BUY_FROM_SHOP', { shop: 'tackleDice', tier: 1 });
+  assert.equal(g.last(g.me, 'TACKLE_DICE_PURCHASE_PENDING'), undefined);
+  assert.equal(g.last(g.me, 'TACKLE_DICE_ADDED').drawnDice.length, 1);
+  assert.deepEqual([g.engine.freshDice.length, g.engine.spentDice.length], [4, 1], 'zużyta kość zostaje zużyta');
+  assert.equal(g.room.state.players.get(g.me.sessionId).devVisibleFreshDice.length, 4);
+  assert.equal(g.active(), g.other.sessionId);
+
+  await g.send(g.other, 'PASS_TURN');
+  g.engine.shopsVisitedToday.tackleDice = false;
+  await g.send(g.me, 'BUY_FROM_SHOP', { shop: 'tackleDice', tier: 1 });
+  assert.equal(g.last(g.me, 'TACKLE_DICE_PURCHASE_PENDING').maxDice, 4);
+  assert.equal(g.engine.freshDice.length, 4);
+  assert.equal(g.active(), g.me.sessionId);
+  await g.send(g.me, 'RESOLVE_TACKLE_DICE_ACTIVATION', { activeIndices: [0, 1, 2, 5] });
+  assert.equal(g.engine.freshDice.length, 4);
 }));

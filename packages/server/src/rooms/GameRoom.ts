@@ -1268,11 +1268,8 @@ export class GameRoom extends Room<GameStatePublic> {
         };
 
         if (msg.shop === 'tackleDice') {
-          // ZGŁOSZONY BŁĄD: poprzednia wersja od razu wrzucała nowo kupioną
-          // kość do Fresh Pool, jeśli był "wolny slot" wynikający z Max Dice
-          // — bez wyboru gracza. Teraz: losujemy (zawsze), ale NIE zmieniamy
-          // stanu gracza — czekamy na jawne rozstrzygnięcie (splash + wybór
-          // aktywnych kości), patrz RESOLVE_TACKLE_DICE_ACTIVATION niżej.
+          // Losujemy zawsze. O wybór aktywnych kości pytamy tylko wtedy, gdy
+          // z nowymi gracz przekroczyłby Max Dice (RESOLVE_TACKLE_DICE_ACTIVATION).
           const drawnDice = buy((discount) => initiateTackleDicePurchase(this.tackleMarket!, p, msg.tier, Math.random, discount));
           pub.fishbucks = p.fishbucks;
           noteVisit('Dice');
@@ -1280,8 +1277,16 @@ export class GameRoom extends Room<GameStatePublic> {
           pub.tackleDiceShopVisitedToday = true;
           this.syncMarketSchema();
           const internal = this.internal.get(client.sessionId)!;
-          internal.pendingTackleDicePurchase = { drawnDice };
           const maxDice = getMadnessTier(p.regretHand.length).maxDice;
+          if (p.freshDice.length + drawnDice.length <= maxDice) {
+            // Mieszczą się w limicie: wszystkie od razu aktywne (s. 17), nie ma czego wybierać.
+            p.freshDice.push(...drawnDice);
+            this.syncPlayerDiceSchema(p, pub);
+            client.send('TACKLE_DICE_ADDED', { drawnDice });
+            this.consumeTurn(client.sessionId);
+            return;
+          }
+          internal.pendingTackleDicePurchase = { drawnDice };
           client.send('TACKLE_DICE_PURCHASE_PENDING', {
             drawnDice,
             existingFreshDice: p.freshDice,
