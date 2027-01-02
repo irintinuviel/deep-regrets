@@ -429,6 +429,10 @@
   .player-board .board-mount { top: 0; width: 30.8%; height: 13.5%; padding: 0; background: none; border: 0.4cqw solid var(--lime); border-radius: 1cqw; box-shadow: none; }
   .mount-open { display: block; width: 100%; margin-bottom: 8px; padding: 10px; }
   .player-board .board-mount:hover { background: rgba(200,214,46,0.3); }
+  /* Wszystkie dobrane karty (do 5) w jednym rzędzie. */
+  #shopDrawModal .modal-box { max-width: 96vw; width: max-content; }
+  #shopDrawOptions { display: grid; grid-template-columns: repeat(var(--cards, 5), minmax(0, min(230px, 16.8vw))); gap: 12px; justify-content: center; }
+  #shopDrawOptions .itemcard { width: 100%; margin: 0; }
   #mountModal .modal-box { max-width: min(1000px, 94vw); width: max-content; }
   #mountSlots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
   #mountSlots small { display: block; margin-top: 2px; font-size: 12px; font-weight: normal; }
@@ -1180,7 +1184,7 @@
     </div>
 
     <div class="modal-overlay hidden" id="shopDrawModal">
-      <div class="modal-box" style="max-width:560px;">
+      <div class="modal-box">
         <h2>Choose cards to keep</h2>
         <p class="modal-sub" id="shopDrawSub"></p>
         <div id="shopDrawOptions" class="dinks-grid"></div>
@@ -5363,6 +5367,7 @@ function renderShopDrawModal() {
   $('shopDrawSub').textContent = `${shopLabel}: choose ${pendingShopDraw.keep} of ${pendingShopDraw.drawn.length} to keep.`;
 
   const grid = $('shopDrawOptions');
+  grid.style.setProperty('--cards', Math.min(5, pendingShopDraw.drawn.length));
   grid.innerHTML = '';
   pendingShopDraw.drawn.forEach((item) => {
     let effectDesc = null;
